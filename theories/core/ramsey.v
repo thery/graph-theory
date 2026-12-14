@@ -9,7 +9,7 @@ Unset Printing Implicit Defensive.
 
 Set Bullet Behavior "Strict Subproofs".
 
-(** * Ramsey's Theorem
+(** * Ramsey's Theorem and Turán's Theorem
 
 Every set of at least ['C(s + t, s)] vertices contains a clique of
 size [s.+1] or a stable set of size [t.+1] ([ramsey]): a vertex [x] of
@@ -19,7 +19,15 @@ size [s.+1] or a stable set of size [t.+1] ([ramsey]): a vertex [x] of
 implies [ω(G) >= s] or [α(G) >= t] ([Ramsey]). In particular every
 graph with 6 vertices has a triangle or a stable set of size 3
 ([ramsey33]), and the 5-cycle shows that 6 is optimal
-([ramsey33_sharp]). *)
+([ramsey33_sharp]).
+
+A graph without a clique of size [r.+1] on [n] vertices has at most
+[(r - 1) n^2 / 2r] edges ([Turan]). Take [x] of maximum degree: every
+edge has an end outside [N(x)] or lies in the graph induced on [N(x)]
+([edges_opn]), which has no clique of size [r] ([omega_induced_opn]),
+so induction on [r] concludes. *)
+
+(** ** Ramsey's theorem *)
 
 Section Ramsey.
 Variable G : sgraph.
@@ -88,6 +96,8 @@ Qed.
 Lemma ramsey33 (G : sgraph) : 6 <= #|G| -> 3 <= ω(G) \/ 3 <= α(G).
 Proof. exact: (@Ramsey G 3 3). Qed.
 
+(** The cycle on the vertices ['I_n] (for [n >= 3]) *)
+
 Definition cycle_rel n :=
   [rel x y : 'I_n | (x != y) && ((x.+1 %% n == y) || (y.+1 %% n == x))].
 
@@ -131,4 +141,80 @@ Qed.
 Lemma ramsey33_sharp : exists G : sgraph, [/\ #|G| = 5, ω(G) < 3 & α(G) < 3].
 Proof.
 by exists (cycle_graph 5); rewrite card_cycle_graph omega_cycle5 alpha_cycle5.
+Qed.
+
+(** ** Turán's theorem *)
+
+Lemma edges_opn (G : sgraph) (x : G) :
+  #|E(G)| <= #|E(induced N(x))| + \sum_(y in ~: N(x)) deg y.
+Proof.
+pose S (y : G) := [set [set y; z] | z in N(y)].
+have leS : #|\bigcup_(y in ~: N(x)) S y| <= \sum_(y in ~: N(x)) deg y.
+  elim/big_rec2: _ => [|y n U _ leU]; first by rewrite cards0.
+  exact: leq_trans (leq_card_setU _ _) (leq_add (leq_imset_card _ _) leU).
+pose f (e : {set induced N(x)}) := val @: e.
+apply: leq_trans (leq_add (leq_imset_card f _) leS).
+apply: leq_trans (leq_card_setU _ _); apply/subset_leq_card/subsetP => e.
+case/edgesP => u [v [-> uv]].
+have [uN|uN] := boolP (u \in N(x)); last first.
+  apply/setUP; right; apply/bigcupP; exists u; first by rewrite inE.
+  by apply/imsetP; exists v; rewrite ?inE.
+have [vN|vN] := boolP (v \in N(x)); last first.
+  apply/setUP; right; apply/bigcupP; exists v; first by rewrite inE.
+  by apply/imsetP; exists u; rewrite ?inE 1?sgP // setUC.
+apply/setUP; left; apply/imsetP; exists [set Sub u uN; Sub v vN].
+  by rewrite in_edges induced_edge.
+by rewrite /f imsetU1 imset_set1.
+Qed.
+
+Lemma omega_induced_opn (G : sgraph) (x : G) : ω(induced N(x)) < ω(G).
+Proof.
+rewrite -omegaT (omega_isubgraph (induced_isubgraph N(x))) -omegaT.
+suff -> : [set induced_isubgraph N(x) z | z in [set: induced N(x)]] =
+          N(x) :&: [set: G] by apply: omega_opn.
+by rewrite setIT -[RHS]setE; exact: imset_valT.
+Qed.
+
+Fact turan_arith p d k e m :
+  m <= e + k * d -> 2 * p.+1 * e <= p * d ^ 2 ->
+  2 * p.+2 * m <= p.+1 * (d + k) ^ 2.
+Proof.
+move=> hm he; rewrite -(leq_pmul2l (ltn0Sn p)) mulnCA.
+apply: (@leq_trans (2 * p.+2 * (p.+1 * (e + k * d)))).
+  by rewrite leq_pmul2l ?muln_gt0 // leq_pmul2l.
+apply: (@leq_trans (p.+2 * (p * d ^ 2) + 2 * p.+2 * (p.+1 * k * d))).
+  rewrite [p.+1 * _]mulnDr mulnDr -[p.+1 * k * d]mulnA leq_add2r.
+  by rewrite [2 * p.+2]mulnC -mulnA leq_pmul2l // mulnA.
+have eL : p.+2 * (p * d ^ 2) + 2 * p.+2 * (p.+1 * k * d) =
+    p.+2 * p * d ^ 2 + 2 * p.+1 * (p.+1 * k * d) + 2 * (p.+1 * k * d).
+  by rewrite mulnA -addnA -mulnDl -mulnSr.
+have eR : p.+1 * (p.+1 * (d + k) ^ 2) =
+    p.+2 * p * d ^ 2 + 2 * p.+1 * (p.+1 * k * d) + ((p.+1 * k) ^ 2 + d ^ 2).
+  have sqS : p.+1 ^ 2 = (p.+2 * p).+1.
+    by rewrite -mulnn mulSn mulnSr mulSn -addnS addnA addnC.
+  rewrite mulnA mulnn -expnMn mulnDr sqrnD expnMn sqS mulSn.
+  rewrite [p.+1 * d * _]mulnC [_ * (p.+1 * d)]mulnCA [2 * (p.+1 * _)]mulnA.
+  move: (p.+2 * p * d ^ 2) (2 * p.+1 * _) ((p.+1 * k) ^ 2) => A B C.
+  by rewrite [d ^ 2 + A]addnC -!addnA [d ^ 2 + _]addnC [C + B]addnC -addnA.
+by rewrite eL eR leq_add2l; exact: nat_Cauchy.
+Qed.
+
+Theorem Turan (G : sgraph) r :
+  ω(G) <= r -> 2 * r * #|E(G)| <= r.-1 * #|G| ^ 2.
+Proof.
+elim: r G => [|r IH] G leGr; first by rewrite muln0 mul0n.
+have [->|[e eE]] := set_0Vmem E(G); first by rewrite cards0 muln0.
+have [u [v [_ uv]]] := edgesP _ eE.
+case: r IH leGr => [|r] IH leGr.
+  suff : 2 <= ω(G) by rewrite ltnNge leGr.
+  have := @clique_bound G [set u; v] [set: G].
+  rewrite cards2 sg_edgeNeq // omegaT; apply; rewrite !inE subsetT.
+  by apply/cliqueP/clique2.
+have [|x Dx] := @eq_maxdeg G; first by apply/card_gt0P; exists u.
+have := IH _ (leq_trans (omega_induced_opn x) leGr); rewrite card_sig => leH.
+rewrite -(subnKC (ltnW (deg_lt_card x))) /=; apply: turan_arith leH.
+apply: leq_trans (edges_opn x) _; rewrite leq_add2l.
+apply: (@leq_trans (\sum_(y in ~: N(x)) Δ(G))).
+  by apply: leq_sum => y _; exact: leq_maxdeg.
+by rewrite sum_nat_const Dx cardsCs setCK.
 Qed.
