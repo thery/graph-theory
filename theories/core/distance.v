@@ -1,0 +1,130 @@
+From mathcomp Require Import all_boot.
+From GraphTheory Require Import preliminaries digraph sgraph.
+
+Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
+Set Implicit Arguments.
+Unset Strict Implicit.
+Unset Printing Implicit Defensive.
+
+Set Bullet Behavior "Strict Subproofs".
+
+(** * Distance and Diameter
+
+The distance [dist x y] between two vertices of a simple graph is the
+length of a shortest [xy]-path. Shortest paths are irredundant, so we
+minimize over the finite type [IPath x y]. If [x] and [y] are not
+connected, then [dist x y] is [#|G|]; otherwise it is smaller (see
+[dist_lt_card]). The diameter [diam G] is the largest distance between
+two vertices of [G]. *)
+
+Section Distance.
+Variable G : sgraph.
+Implicit Types (x y z : G).
+
+Definition dist x y := \big[minn/#|G|]_(p : IPath x y) size (tail p).
+
+Lemma irred_size_lt x y (p : Path x y) : irred p -> size (tail p) < #|G|.
+Proof. move=> Ip; exact: upath_size (irred_upath Ip). Qed.
+
+Lemma dist_le_card x y : dist x y <= #|G|.
+Proof.
+by rewrite /dist; elim/big_rec: _ => // p n _; apply: leq_trans; exact: geq_minr.
+Qed.
+
+Lemma dist_le x y (p : Path x y) : dist x y <= size (tail p).
+Proof.
+case: p => p pth_p; case/pathp_shorten: (pth_p) => p' [pth_p' uniq_p' sub_p'].
+have Up : upath x y p' by rewrite /upath uniq_p'.
+pose q := Build_IPath (upath_irred Up).
+rewrite /dist (leq_trans (geq_bigminn _ _ (isT : predT q))) //=.
+by apply: uniq_leq_size sub_p'; case/andP: uniq_p'.
+Qed.
+
+Lemma dist_disconnected x y : ~~ connect (--) x y -> dist x y = #|G|.
+Proof.
+move=> Nxy; rewrite /dist (eq_bigl xpred0) ?big_pred0_eq // => p.
+by apply: contraNF Nxy => _; exact: Path_connect p.
+Qed.
+
+Lemma shortest_path x y :
+  connect (--) x y -> exists2 p : Path x y, irred p & size (tail p) = dist x y.
+Proof.
+case/connect_irredP => p Ip; rewrite /dist.
+have [q _ ->] := eq_bigminn (F := fun q : IPath x y => size (tail q))
+  (isT : predT (Build_IPath Ip)) (ltnW (irred_size_lt Ip)).
+by exists (ival q).
+Qed.
+
+Lemma dist_lt_card x y : (dist x y < #|G|) = connect (--) x y.
+Proof.
+case: (boolP (connect (--) x y)) => [/shortest_path [p Ip <-]|/dist_disconnected ->].
+- by rewrite irred_size_lt.
+- by rewrite ltnn.
+Qed.
+
+Lemma distxx x : dist x x = 0.
+Proof. by apply/eqP; rewrite -leqn0; exact: dist_le (idp x). Qed.
+
+Lemma dist_eq0 x y : (dist x y == 0) = (x == y).
+Proof.
+have [->|xNy] := eqVneq x y; first by rewrite distxx.
+case: (boolP (connect (--) x y)) => [/shortest_path [p _ <-]|/dist_disconnected ->].
+- by case: p => -[pxy|//]; rewrite (pathp_nil pxy) eqxx in xNy.
+- by apply/negbTE; rewrite -lt0n; apply/card_gt0P; exists x.
+Qed.
+
+Lemma distC x y : dist x y = dist y x.
+Proof.
+suff W u v : dist v u <= dist u v by apply/eqP; rewrite eqn_leq !W.
+case: (boolP (connect (--) u v)) => [/shortest_path [p _ <-]|/dist_disconnected ->].
+- apply: leq_trans (dist_le (prev p)) _.
+  by rewrite /tail /= size_rev size_belast.
+- exact: dist_le_card.
+Qed.
+
+Lemma dist_triangle x y z : dist x z <= dist x y + dist y z.
+Proof.
+case: (boolP (connect (--) x y)) => [/shortest_path [p _ <-]|/dist_disconnected ->];
+  last exact: leq_trans (dist_le_card x z) (leq_addr _ _).
+case: (boolP (connect (--) y z)) => [/shortest_path [q _ <-]|/dist_disconnected ->];
+  last exact: leq_trans (dist_le_card x z) (leq_addl _ _).
+by apply: leq_trans (dist_le (pcat p q)) _; rewrite /tail /= size_cat.
+Qed.
+
+Lemma dist_eq1 x y : (dist x y == 1) = x -- y.
+Proof.
+apply/idP/idP => [|xy]; last first.
+  by rewrite eqn_leq (dist_le (edgep xy)) lt0n dist_eq0 sg_edgeNeq.
+case: (boolP (connect (--) x y)) => [/shortest_path [p _ <-]|Nxy].
+- case: p => -[|z [|//]] pxy //= _.
+  by move: pxy; rewrite pathp_cons => /andP[xz /pathp_nil <-].
+- rewrite dist_disconnected // => G1; case/negP: Nxy.
+  have /card_le1_eqP xy : #|G| <= 1 by rewrite (eqP G1).
+  by rewrite (xy x y) ?connect0.
+Qed.
+
+Definition diam := \max_(x : G) \max_(y : G) dist x y.
+
+Lemma dist_le_diam x y : dist x y <= diam.
+Proof. exact: leq_trans (leq_bigmax y) (leq_bigmax x). Qed.
+
+Lemma diam_leqP n : reflect (forall x y, dist x y <= n) (diam <= n).
+Proof.
+apply: (iffP idP) => [le_n x y|le_n]; first exact: leq_trans (dist_le_diam x y) le_n.
+by apply/bigmax_leqP => x _; apply/bigmax_leqP => y _.
+Qed.
+
+Lemma eq_diam : 0 < #|G| -> exists x y, diam = dist x y.
+Proof.
+move=> G_gt0; rewrite /diam.
+have [x ->] := eq_bigmax (fun x => \max_(y : G) dist x y) G_gt0.
+by have [y ->] := eq_bigmax (dist x) G_gt0; exists x, y.
+Qed.
+
+Lemma diam_lt_card : 0 < #|G| -> connected [set: G] -> diam < #|G|.
+Proof.
+move=> /eq_diam [x [y ->]] /connectedTE conn_G.
+by rewrite dist_lt_card conn_G.
+Qed.
+
+End Distance.
