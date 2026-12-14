@@ -30,7 +30,13 @@ vertex has even degree and every edge can be reached from [x]
 ([euler_circuitP]). The proof follows Hierholzer: a trail can be
 extended as long as its end has an unused edge ([extend_trail]); once
 it is closed, a closed trail through an unused edge at one of its
-vertices is inserted into it ([euler_trail_ext]). *)
+vertices is inserted into it ([euler_trail_ext]).
+
+If [x != y], there is an Euler trail from [x] to [y] iff [x] and [y]
+are the only vertices of odd degree and every edge can be reached
+from [x] ([euler_trailP]). Hence a multigraph whose edges can all be
+reached from one vertex and with at most two vertices of odd degree
+has an Euler trail ([euler_trail_card]). *)
 
 Section Euler.
 Variables (Lv Le : Type) (G : graph Lv Le).
@@ -87,6 +93,14 @@ Qed.
 
 Lemma uwalk1 b e : uwalk (endpoint b e) (endpoint (~~ b) e) [:: e].
 Proof. by apply/existsP; exists b; rewrite !eqxx. Qed.
+
+Lemma uwalk_rev x y w : uwalk x y w -> uwalk y x (rev w).
+Proof.
+elim: w x => [x /eqP->|e w IH x /existsP[b /andP[/eqP<- wW]]].
+  exact: eqxx.
+rewrite rev_cons -cats1 (uwalk_cat (IH _ wW)) //.
+by have := uwalk1 (~~ b) e; rewrite negbK.
+Qed.
 
 Lemma uwalk_odd x y w z :
   uwalk x y w -> odd (\sum_(e <- w) ends_at z e) = (x == z) (+) (y == z).
@@ -248,6 +262,58 @@ split=> [[w wE]|[even reach]].
   exact: euler_trail_reach wE.
 apply: (@euler_trail_ext _ _ [::] reach (eqxx x) isT) => z.
 by rewrite (eq_bigl xpredT) //; apply: even.
+Qed.
+
+Theorem euler_trailP x y : x != y ->
+  (exists w, euler_trail x y w) <->
+  (forall z, odd (mdeg z) = (z == x) || (z == y)) /\
+  (forall e, exists p, uwalk x (source e) p).
+Proof.
+move=> xNy.
+have xyE z : (x == z) (+) (y == z) = (z == x) || (z == y).
+  rewrite !(eq_sym z); have [<-|//] := eqVneq x z.
+  by rewrite eq_sym (negbTE xNy).
+split=> [[w wE]|[odd_xy reach]].
+  split=> [z|e]; first by rewrite (euler_trail_odd z wE) xyE.
+  exact: euler_trail_reach wE.
+have sub0 : {subset [::] <= [set: edge G]} by [].
+have P0 z : odd (\sum_(e in [set: edge G] | e \notin [::]) ends_at z e) =
+            (x == z) (+) (y == z).
+  by rewrite xyE -odd_xy (eq_bigl xpredT) // => e; rewrite inE.
+have [w [wW wU _]] :=
+  @extend_trail [set: edge G] x x y [::] (eqxx x) isT sub0 P0.
+apply: (euler_trail_ext reach wW wU) => z.
+have wT : {subset w <= xpredT} by [].
+have := odd_xy z; rewrite -xyE -(uwalk_odd z wW) /mdeg (sum_ends_uniq z wU wT).
+by rewrite oddD -[X in _ = X]addbF => /addbI/negbT.
+Qed.
+
+(** Every edge can be reached from [x] and at most two vertices have odd
+degree (so none or two, by [even_card_odd_mdeg]). *)
+Corollary euler_trail_card x :
+  (forall e, exists p, uwalk x (source e) p) ->
+  #|[set z | odd (mdeg z)]| <= 2 -> exists y z w, euler_trail y z w.
+Proof.
+move=> reach; have := even_card_odd_mdeg; set A := [set z | _].
+have [/cards0_eq A0 _ _|A0 oddA le2] := eqVneq #|A| 0.
+  have even z : ~~ odd (mdeg z) by move/setP: A0 => /(_ z); rewrite !inE => ->.
+  by have [w wE] := (euler_circuitP x).2 (conj even reach); exists x, x, w.
+have /cards2P[u [v [uNv defA]]] : #|A| == 2.
+  by move: A0 oddA le2; case: #|A| => [|[|[|]]].
+have oddE z : odd (mdeg z) = (z == u) || (z == v).
+  by move/setP: defA => /(_ z); rewrite !inE.
+have [e /existsP[b /eqP ebu]] : exists e, incident u e.
+  have := oddE u; rewrite eqxx => oddu; apply/existsP; apply: contraLR oddu.
+  move=> /existsPn eN; rewrite /mdeg big1 // => e _.
+  by move: (eN e); rewrite -ends_at_gt0 lt0n negbK => /eqP.
+have [q qW] : exists q, uwalk x u q.
+  have [p pW] := reach e; case: b ebu => <-; last by exists p.
+  by exists (p ++ [:: e]); apply: uwalk_cat pW (uwalk1 false e).
+have reach_u f : exists p, uwalk u (source f) p.
+  have [p pW] := reach f.
+  by exists (rev q ++ p); apply: uwalk_cat (uwalk_rev qW) pW.
+have [w wE] := (euler_trailP uNv).2 (conj oddE reach_u).
+by exists u, v, w.
 Qed.
 
 End Euler.
