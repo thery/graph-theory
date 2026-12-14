@@ -25,7 +25,8 @@ A graph without a clique of size [r.+1] on [n] vertices has at most
 [(r - 1) n^2 / 2r] edges ([Turan]). Take [x] of maximum degree: every
 edge has an end outside [N(x)] or lies in the graph induced on [N(x)]
 ([edges_opn]), which has no clique of size [r] ([omega_induced_opn]),
-so induction on [r] concludes. *)
+so induction on [r] concludes. For [r = 2], a triangle-free graph has
+at most [n^2 / 4] edges ([Mantel]). *)
 
 (** ** Ramsey's theorem *)
 
@@ -218,3 +219,6 @@ apply: (@leq_trans (\sum_(y in ~: N(x)) Δ(G))).
   by apply: leq_sum => y _; exact: leq_maxdeg.
 by rewrite sum_nat_const Dx cardsCs setCK.
 Qed.
+
+Corollary Mantel (G : sgraph) : ω(G) <= 2 -> #|E(G)| <= #|G| ^ 2 %/ 4.
+Proof. by move=> /Turan; rewrite mul1n leq_divRL // mulnC. Qed.
