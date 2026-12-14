@@ -103,6 +103,30 @@ case: (boolP (connect (--) x y)) => [/shortest_path [p _ <-]|Nxy].
   by rewrite (xy x y) ?connect0.
 Qed.
 
+(** The vertices of a shortest path from [x] to [y] are closer to [x]
+than [y], strictly unless they are [y]. *)
+
+Lemma dist_mem_shortest x y (p : Path x y) z :
+  size (tail p) = dist x y -> z \in p -> dist x z + (z != y) <= dist x y.
+Proof.
+move=> <- /psplitP [p1 p2]; rewrite /tail /= size_cat leq_add ?dist_le //.
+case: p2 => -[|u s] pzy /=; last by case: (z != y).
+by rewrite (pathp_nil pzy) eqxx.
+Qed.
+
+(** Every vertex [y != x] connected to [x] has a neighbor one step closer
+to [x]. *)
+
+Lemma dist_parent x y :
+  connect (--) x y -> x != y -> exists2 z, y -- z & (dist x z).+1 = dist x y.
+Proof.
+rewrite sconnect_sym eq_sym => /shortest_path [p _ Ep] yNx.
+have [z [yz [p' [Ep' _]]]] := splitL p yNx; exists z => //.
+rewrite ![dist x _]distC; apply/eqP; rewrite eqn_leq -{1}Ep Ep' /tail /= ltnS.
+rewrite dist_le /=; apply: leq_trans (dist_triangle y z x) _.
+by rewrite (eqP (_ : dist y z == 1)) ?dist_eq1.
+Qed.
+
 Definition diam := \max_(x : G) \max_(y : G) dist x y.
 
 Lemma dist_le_diam x y : dist x y <= diam.
