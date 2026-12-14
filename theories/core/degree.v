@@ -31,20 +31,13 @@ by exists x; rewrite ?inE ?sg_irrefl.
 Qed.
 
 Lemma geq_mindeg x : mindeg <= deg x.
-Proof.
-rewrite /mindeg; elim: (index_enum G) (mem_index_enum x) => //= y s IH.
-rewrite big_cons inE => /predU1P[->|/IH]; first exact: geq_minl.
-by apply: leq_trans; exact: geq_minr.
-Qed.
+Proof. exact: geq_bigminn. Qed.
 
 Lemma eq_mindeg : 0 < #|G| -> {x | mindeg = deg x}.
 Proof.
-move=> /card_gt0P/sigW [x0 _].
-case: (arg_minnP deg (isT : predT x0)) => x _ min_x.
-exists x; apply/eqP; rewrite eqn_leq geq_mindeg /=.
-rewrite /mindeg; elim/big_ind: _ => [|m n|y _]; first exact: ltnW (deg_lt_card x).
-- by rewrite leq_min => -> ->.
-- exact: min_x.
+move=> /card_gt0P/sigW [x0 _]; rewrite /mindeg.
+have [x _ ->] := eq_bigminn (isT : predT x0) (ltnW (deg_lt_card x0)).
+by exists x.
 Qed.
 
 Lemma leq_maxdeg x : deg x <= maxdeg.
