@@ -54,6 +54,14 @@ apply/setP => y; rewrite !inE /= /edge_rel /=.
 by rewrite eq_sym andbA [(y != x) && _]andbC.
 Qed.
 
+(** A graph with an edge has a clique of size 2. *)
+Lemma omega_edge (G : sgraph) (x y : G) : x -- y -> 1 < ω(G).
+Proof.
+move=> xy; have := @clique_bound G [set x; y] [set: G].
+rewrite cards2 sg_edgeNeq // omegaT; apply; rewrite !inE subsetT.
+by apply/cliqueP/clique2.
+Qed.
+
 Lemma sub_alpha (G : sgraph) (A B : {set G}) : A \subset B -> α(A) <= α(B).
 Proof.
 by move=> subAB; rewrite -!omega_compl; exact: (@sub_omega (compl G)).
@@ -121,9 +129,7 @@ apply/eqP; rewrite eqn_leq; apply/andP; split.
   move: (clK x y xK yK xy) (clK y z yK zK yz) (clK z x zK xK zx).
   by case: x y z {xK yK zK xy yz zx}
      => [[|[|[|[|[|//]]]]] ?] [[|[|[|[|[|//]]]]] ?] [[|[|[|[|[|//]]]]] ?].
-- have := @clique_bound (cycle_graph 5) [set ord0; ord_max] [set: _].
-  rewrite cards2 omegaT; apply; rewrite !inE subsetT.
-  by apply/cliqueP/clique2.
+- exact: (@omega_edge (cycle_graph 5) ord0 ord_max).
 Qed.
 
 Lemma alpha_cycle5 : α(cycle_graph 5) = 2.
@@ -149,10 +155,9 @@ Qed.
 Lemma edges_opn (G : sgraph) (x : G) :
   #|E(G)| <= #|E(induced N(x))| + \sum_(y in ~: N(x)) deg y.
 Proof.
-pose S (y : G) := [set [set y; z] | z in N(y)].
-have leS : #|\bigcup_(y in ~: N(x)) S y| <= \sum_(y in ~: N(x)) deg y.
+have leS : #|\bigcup_(y in ~: N(x)) star y| <= \sum_(y in ~: N(x)) deg y.
   elim/big_rec2: _ => [|y n U _ leU]; first by rewrite cards0.
-  exact: leq_trans (leq_card_setU _ _) (leq_add (leq_imset_card _ _) leU).
+  exact: leq_trans (leq_card_setU _ _) (leq_add (eq_leq (card_star y)) leU).
 pose f (e : {set induced N(x)}) := val @: e.
 apply: leq_trans (leq_add (leq_imset_card f _) leS).
 apply: leq_trans (leq_card_setU _ _); apply/subset_leq_card/subsetP => e.
@@ -207,10 +212,7 @@ elim: r G => [|r IH] G leGr; first by rewrite muln0 mul0n.
 have [->|[e eE]] := set_0Vmem E(G); first by rewrite cards0 muln0.
 have [u [v [_ uv]]] := edgesP _ eE.
 case: r IH leGr => [|r] IH leGr.
-  suff : 2 <= ω(G) by rewrite ltnNge leGr.
-  have := @clique_bound G [set u; v] [set: G].
-  rewrite cards2 sg_edgeNeq // omegaT; apply; rewrite !inE subsetT.
-  by apply/cliqueP/clique2.
+  by have := omega_edge uv; rewrite ltnNge leGr.
 have [|x Dx] := @eq_maxdeg G; first by apply/card_gt0P; exists u.
 have := IH _ (leq_trans (omega_induced_opn x) leGr); rewrite card_sig => leH.
 rewrite -(subnKC (ltnW (deg_lt_card x))) /=; apply: turan_arith leH.
