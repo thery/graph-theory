@@ -45,14 +45,20 @@ have MT : minor T (smerge2 T x y).
 have /K3_free_forest := @forest_is_forest T; apply; exact: minor_trans M.
 Qed.
 
-(** Merging a node [y] into another node [x] whose bag contains that of
-[y] preserves decompositions. *)
-Lemma smerge2_decomp (G : sgraph) (T : forest) (B : T -> {set G}) (x y : T)
-  (xDy : x != y) (forest_T' : is_forest [set: smerge2 T x y]) :
-  sdecomp T G B -> B y \subset B x ->
-  sdecomp (Forest forest_T') G (fun u => B (val u)).
+(** Merging a node [y] into a neighbor or another node [x] (if [y] is
+isolated) whose bag contains that of [y] gives a decomposition with
+fewer nodes and no larger width. *)
+Lemma smerge2_decomp (G : sgraph) (T : forest) (B : T -> {set G}) (x y : T) :
+  sdecomp T G B -> x != y -> x -- y \/ N(y) = set0 -> B y \subset B x ->
+  exists (T' : forest) (B' : T' -> {set G}),
+    [/\ sdecomp T' G B', width B' <= width B & #|T'| < #|T|].
 Proof.
-move=> decB /subsetP Byx; pose f := insubd (Sub x xDy : smerge2 T x y).
+move=> decB xDy /smerge2_forest forest_T' /subsetP Byx.
+suff decB' : sdecomp (Forest forest_T') G (fun u => B (val u)).
+  exists (Forest forest_T'), (fun u => B (val u)); split => //.
+    by apply/bigmax_leqP => u _; exact: leq_bigmax.
+  by rewrite /= -(card_smerge2 x y).
+pose f := insubd (Sub x xDy : smerge2 T x y).
 have Bf t : B t \subset B (val (f t)).
   by rewrite val_insubd; case: ifP => // /negbFE/eqP->; apply/subsetP.
 split.
@@ -99,13 +105,7 @@ Lemma decomp_merge (G : sgraph) (T : forest) (B : T -> {set G}) :
     [/\ sdecomp T' G B', width B' <= width B & #|T'| < #|T|].
 Proof.
 move=> decB /injectivePn[t1 [t2 t12 eqB]].
-have merge x y : x != y -> x -- y \/ N(y) = set0 -> B y \subset B x ->
-    exists (T' : forest) (B' : T' -> {set G}),
-      [/\ sdecomp T' G B', width B' <= width B & #|T'| < #|T|].
-  move=> xDy xy Byx; have forest_T' := smerge2_forest xy.
-  exists (Forest forest_T'), (fun u => B (val u)).
-  split; [exact: smerge2_decomp| |by rewrite -(card_smerge2 x y)].
-  by apply/bigmax_leqP => u _; exact: leq_bigmax.
+have merge := smerge2_decomp decB.
 case: (set_0Vmem N(t1)) => [N0|[s]].
   by apply: (merge t2 t1); [rewrite eq_sym|right|rewrite eqB].
 rewrite in_opn => t1s; case: (eqVneq (B t1) set0) => [B0|Bn0].
