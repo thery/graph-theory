@@ -198,9 +198,9 @@ Proof.
 move=> [/simple_embedding [g simpleD]] G3 omegaG.
 rewrite -(leq_pmul2l (_ : 0 < 2)) // mulnDr mulnA.
 apply: (plane_card_edges simpleD) G3 _ => x x2.
-rewrite ltn_neqAle eq_sym; apply/andP; split; last first.
-  by rewrite ltn_neqAle eq_sym x2 plane_emb_arity2.
-apply: contraTneq omegaG => ax3; rewrite -ltnNge; exact: face3_omega ax3.
+have x3 : 3 != arity x.
+  by apply: contraTneq omegaG => /esym/face3_omega; rewrite ltnNge.
+by rewrite ltn_neqAle x3 ltn_neqAle eq_sym x2 plane_emb_arity2.
 Qed.
 
 (** ** Degrees and colourings *)
@@ -210,9 +210,7 @@ Theorem plane_mindeg (G : sgraph) : inhabited (plane_embedding G) -> δ(G) <= 5.
 Proof.
 move=> gG; have [G2|G3] := leqP #|G| 2.
   apply: leq_trans (_ : #|G| <= 5); last exact: leq_trans G2 _.
-  rewrite /mindeg; apply: (big_ind (fun n => n <= #|G|)) => //.
-    by move=> m n; rewrite geq_min => ->.
-  by move=> x _; apply/ltnW/deg_lt_card.
+  by rewrite /mindeg; elim/big_rec: _ => // x m _; rewrite geq_min orbC => ->.
 rewrite -ltnS -(ltn_pmul2r (leq_trans _ G3)) //.
 apply: leq_ltn_trans (_ : δ(G) * #|G| <= 2 * #|E(G)|) _.
   rewrite -sum_deg mulnC -sum_nat_const.
@@ -239,12 +237,7 @@ have gA : inhabited (plane_embedding (induced A)).
   by case: gG => g; apply: subgraph_plane_embedding (induced_sub A) nisoA g.
 have /eq_mindeg[x dx] : 0 < #|induced A| by apply/card_gt0P; exists (Sub a aA).
 exists (val x); first exact: valP.
-have -> : N(val x) :&: A = [set val y | y in N(x)].
-  apply/setP => z; apply/setIP/imsetP => [[xz zA]|[y xy ->]].
-    by exists (Sub z zA) => //; rewrite !inE induced_edge /= -in_opn.
-  by split; [move: xy; rewrite !inE induced_edge|exact: valP].
-rewrite card_imset; last exact: val_inj.
-by rewrite -/(deg x) -dx; apply: plane_mindeg.
+by rewrite card_opn_induced -/(deg x) -dx; apply: plane_mindeg.
 Qed.
 
 (** Simple plane graphs are 6-colourable *)

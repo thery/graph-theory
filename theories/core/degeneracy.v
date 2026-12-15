@@ -88,6 +88,15 @@ apply/andP; split.
   by rewrite setIS // subsetDl.
 Qed.
 
+(** The neighbors of [x] in [induced A] are its neighbors in [A]. *)
+Lemma card_opn_induced A (x : induced A) : #|N(val x) :&: A| = #|N(x)|.
+Proof.
+rewrite -(card_imset _ val_inj); apply: eq_card => z.
+apply/setIP/imsetP => [[xz zA]|[y xy ->]].
+  by exists (Sub z zA) => //; rewrite !inE induced_edge /= -in_opn.
+by split; [move: xy; rewrite !inE induced_edge|exact: valP].
+Qed.
+
 (** Greedy coloring: [Δ(G).+1] colors suffice. *)
 Lemma chi_maxdeg : χ(G) <= Δ(G).+1.
 Proof.
@@ -188,12 +197,7 @@ rewrite -chiT; apply: degenerate_chi => A _ /set0Pn[a aA].
 have [T [B [decB wB]]] := treewidth_decomp (induced A).
 have [x ltx] := decomp_deg (Sub a aA : induced A) decB.
 exists (val x); first exact: valP.
-have -> : N(val x) :&: A = [set val y | y in N(x)].
-  apply/setP => z; apply/setIP/imsetP => [[xz zA]|[y xy ->]].
-    by exists (Sub z zA) => //; rewrite !inE induced_edge /= -in_opn.
-  by split; [move: xy; rewrite !inE induced_edge|exact: valP].
-rewrite card_imset; last exact: val_inj.
-rewrite -ltnS (leq_trans ltx) // (leq_trans wB) // ltnS.
+rewrite card_opn_induced -ltnS (leq_trans ltx) // (leq_trans wB) // ltnS.
 exact: treewidth_induced.
 Qed.
 
