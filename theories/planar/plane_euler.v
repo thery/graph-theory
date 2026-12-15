@@ -1,7 +1,7 @@
 From mathcomp Require Import all_boot.
 From fourcolor Require Import hypermap geometry jordan.
 From GraphTheory Require Import edone preliminaries digraph sgraph.
-From GraphTheory Require Import coloring degree degeneracy.
+From GraphTheory Require Import coloring degree degeneracy ramsey.
 From GraphTheory Require Import hmap_ops embedding K4plane plane_minor.
 
 Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
@@ -163,12 +163,7 @@ Lemma face3_omega (x : D) : arity x = 3 -> 2 < ω(G).
 Proof.
 move=> ax3; have := emb_face_cycle (emb_embedding g) x.
 rewrite /orbit ax3 /= => /and4P[uv vw wu _].
-move: (g x) (g (face x)) (g (face (face x))) uv vw wu => u v w uv vw wu.
-rewrite -omegaT; apply: leq_trans (clique_bound (K := [set u; v; w]) _).
-  rewrite -setUA cardsU1 cards2 !inE negb_or (sg_edgeNeq uv) (sg_edgeNeq vw).
-  by rewrite eq_sym (sg_edgeNeq wu).
-rewrite inE subsetT /=; apply/cliqueP => s t; rewrite !inE.
-by do 2![move=> /orP[/orP[]|]/eqP->]; rewrite ?eqxx // => _; rewrite 1?sg_sym.
+exact: omega_triangle uv vw wu.
 Qed.
 
 End PlaneEuler.
@@ -271,10 +266,7 @@ Qed.
 (** Complete bipartite graphs have no triangle *)
 Lemma omega_Knm n m : ω('K_n,m) <= 2.
 Proof.
-rewrite -omegaT; case: omegaP => K /maxclique_clique clK.
-rewrite leqNgt; apply/negP => /card_gt2P[x [y [z [[xK yK zK] [xy yz zx]]]]].
-move: (clK _ _ xK yK xy) (clK _ _ yK zK yz) (clK _ _ zK xK zx).
-by case: x y z {xK yK zK xy yz zx} => [?|?] [?|?] [?|?].
+by apply: omega_le2 => -[?|?] [?|?] [?|?].
 Qed.
 
 (** ['K_2,2] attains the bound of [plane_card_E_triangle_free] *)

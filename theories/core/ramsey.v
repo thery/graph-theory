@@ -62,6 +62,27 @@ rewrite cards2 sg_edgeNeq // omegaT; apply; rewrite !inE subsetT.
 by apply/cliqueP/clique2.
 Qed.
 
+(** A graph with a triangle has a clique of size 3, and a graph without
+triangle has no clique of size 3. *)
+Lemma omega_triangle (G : sgraph) (x y z : G) :
+  x -- y -> y -- z -> z -- x -> 2 < ω(G).
+Proof.
+move=> xy yz zx; rewrite -omegaT.
+apply: leq_trans (clique_bound (K := [set x; y; z]) _).
+  rewrite -setUA cardsU1 cards2 !inE negb_or (sg_edgeNeq xy) (sg_edgeNeq yz).
+  by rewrite eq_sym (sg_edgeNeq zx).
+rewrite inE subsetT /=; apply/cliqueP => s t; rewrite !inE.
+by do 2![move=> /orP[/orP[]|]/eqP->]; rewrite ?eqxx // => _; rewrite 1?sg_sym.
+Qed.
+
+Lemma omega_le2 (G : sgraph) :
+  (forall x y z : G, x -- y -> y -- z -> z -- x -> False) -> ω(G) <= 2.
+Proof.
+move=> noT; rewrite -omegaT; case: omegaP => K /maxclique_clique clK.
+rewrite leqNgt; apply/negP => /card_gt2P [x [y [z [[xK yK zK] [xy yz zx]]]]].
+exact: noT (clK x y xK yK xy) (clK y z yK zK yz) (clK z x zK xK zx).
+Qed.
+
 Lemma sub_alpha (G : sgraph) (A B : {set G}) : A \subset B -> α(A) <= α(B).
 Proof.
 by move=> subAB; rewrite -!omega_compl; exact: (@sub_omega (compl G)).
@@ -123,26 +144,17 @@ Proof. exact: card_ord. Qed.
 
 Lemma omega_cycle5 : ω(cycle_graph 5) = 2.
 Proof.
-apply/eqP; rewrite eqn_leq; apply/andP; split.
-- rewrite -omegaT; case: omegaP => K /maxclique_clique clK.
-  rewrite leqNgt; apply/negP => /card_gt2P [x [y [z [[xK yK zK] [xy yz zx]]]]].
-  move: (clK x y xK yK xy) (clK y z yK zK yz) (clK z x zK xK zx).
-  by case: x y z {xK yK zK xy yz zx}
-     => [[|[|[|[|[|//]]]]] ?] [[|[|[|[|[|//]]]]] ?] [[|[|[|[|[|//]]]]] ?].
-- exact: (@omega_edge (cycle_graph 5) ord0 ord_max).
+apply/eqP; rewrite eqn_leq (@omega_edge (cycle_graph 5) ord0 ord_max) // andbT.
+apply: omega_le2.
+by move=> [[|[|[|[|[|//]]]]] ?] [[|[|[|[|[|//]]]]] ?] [[|[|[|[|[|//]]]]] ?].
 Qed.
 
 Lemma alpha_cycle5 : α(cycle_graph 5) = 2.
 Proof.
-apply/eqP; rewrite eqn_leq; apply/andP; split.
-- rewrite -alphaT; case: alphaP => S /maxstabset_stable /stableP stS.
-  rewrite leqNgt; apply/negP => /card_gt2P [x [y [z [[xS yS zS] [xy yz zx]]]]].
-  move: (stS x y xS yS) (stS y z yS zS) (stS z x zS xS) xy yz zx.
-  by case: x y z {xS yS zS}
-     => [[|[|[|[|[|//]]]]] ?] [[|[|[|[|[|//]]]]] ?] [[|[|[|[|[|//]]]]] ?].
-- have := @stabset_bound (cycle_graph 5) [set ord0; @Ordinal 5 2 isT] [set: _].
-  rewrite cards2 alphaT; apply; rewrite !inE subsetT.
-  by apply/stableP => u v; rewrite !inE => /orP[] /eqP-> /orP[] /eqP->.
+rewrite -alphaT -omega_compl omegaT; apply/eqP; rewrite eqn_leq.
+rewrite (@omega_edge (compl (cycle_graph 5)) ord0 (@Ordinal 5 2 isT)) // andbT.
+apply: omega_le2.
+by move=> [[|[|[|[|[|//]]]]] ?] [[|[|[|[|[|//]]]]] ?] [[|[|[|[|[|//]]]]] ?].
 Qed.
 
 Lemma ramsey33_sharp : exists G : sgraph, [/\ #|G| = 5, ω(G) < 3 & α(G) < 3].
