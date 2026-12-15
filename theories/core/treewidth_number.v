@@ -96,13 +96,12 @@ move=> decB /injectivePn[t1 [t2 t12 eqB]].
 have merge := smerge2_decomp decB.
 case: (set_0Vmem N(t1)) => [N0|[s]].
   by apply: (merge t2 t1); [rewrite eq_sym|right|rewrite eqB].
-rewrite in_opn => t1s; case: (eqVneq (B t1) set0) => [B0|Bn0].
-  apply: (merge s t1); first by rewrite eq_sym (sg_edgeNeq t1s).
-    by left; rewrite sg_sym.
-  by rewrite B0 sub0set.
-case: (decomp_eq_bag decB t12 eqB Bn0) => s' t1s' Bs'.
-apply: (merge s' t1) => //; first by rewrite eq_sym (sg_edgeNeq t1s').
-by left; rewrite sg_sym.
+rewrite in_opn => t1s.
+suff [s' t1s' Bs'] : exists2 s', t1 -- s' & B t1 \subset B s'.
+  apply: (merge s' t1) => //; first by rewrite eq_sym (sg_edgeNeq t1s').
+  by left; rewrite sg_sym.
+have [B0|Bn0] := eqVneq (B t1) set0; first by exists s; rewrite // B0 sub0set.
+exact: decomp_eq_bag decB t12 eqB Bn0.
 Qed.
 
 (** Every decomposition can be replaced by one with at most [2 ^ #|G|]
