@@ -12,7 +12,24 @@ Set Bullet Behavior "Strict Subproofs".
 
 The degree of a vertex [x] is the size of its open neighborhood
 [N(x)]. We define the minimum degree [δ(G)] and the maximum degree
-[Δ(G)] of a simple graph. Both are [0] on the empty graph. *)
+[Δ(G)] of a simple graph. Both are [0] on the empty graph. The edges
+at [x] form the set [star x], of size [deg x]. *)
+
+(** Two facts on big operators: a minimum is bounded by its default
+value, and the parity of a sum is the parity of its number of odd
+summands. *)
+
+Lemma bigminn_le_id (I : finType) (P : pred I) (F : I -> nat) n :
+  \big[minn/n]_(i | P i) F i <= n.
+Proof. by elim/big_rec: _ => // i m _; rewrite geq_min orbC => ->. Qed.
+
+Lemma odd_card_odd (T : finType) (F : T -> nat) :
+  odd #|[set x | odd (F x)]| = odd (\sum_(x in T) F x).
+Proof.
+rewrite -sum1_card big_mkcond /=.
+elim/big_ind2: _ => // [m1 m2 n1 n2 E1 E2|x _]; first by rewrite !oddD E1 E2.
+by rewrite inE; case: ifP.
+Qed.
 
 Section Degree.
 Variable G : sgraph.
@@ -33,6 +50,9 @@ Qed.
 Lemma geq_mindeg x : mindeg <= deg x.
 Proof. exact: geq_bigminn. Qed.
 
+Lemma mindeg0 : #|G| = 0 -> mindeg = 0.
+Proof. by move=> G0; apply/eqP; rewrite -leqn0 -G0; exact: bigminn_le_id. Qed.
+
 Lemma eq_mindeg : 0 < #|G| -> {x | mindeg = deg x}.
 Proof.
 move=> /card_gt0P/sigW [x0 _]; rewrite /mindeg.
@@ -51,9 +71,18 @@ Proof. by case/eq_maxdeg => x ->; exact: deg_lt_card. Qed.
 
 Lemma mindeg_le_maxdeg : mindeg <= maxdeg.
 Proof.
-case: (posnP #|G|) => [G0|/eq_mindeg [x ->]]; last exact: leq_maxdeg.
-rewrite /mindeg (eq_bigl xpred0) ?big_pred0_eq ?G0 //.
-by move=> x; have := card0_eq G0 x.
+case: (posnP #|G|) => [/mindeg0->|/eq_mindeg [x ->]] //; exact: leq_maxdeg.
+Qed.
+
+(** The edges at [x] *)
+
+Definition star x := [set [set x; y] | y in N(x)].
+
+Lemma card_star x : #|star x| = deg x.
+Proof.
+rewrite /star /deg card_in_imset // => y z; rewrite !inE => xy xz E.
+have /set2P [yx|//] : y \in [set x; z] by rewrite -E set22.
+by rewrite yx sg_irrefl in xy.
 Qed.
 
 (** The handshake lemma and its corollary *)
@@ -62,13 +91,7 @@ Lemma sum_deg : \sum_(x in G) deg x = 2 * #|E(G)|.
 Proof. by rewrite edges_sum_degrees. Qed.
 
 Lemma even_card_odd_deg : ~~ odd #|[set x | odd (deg x)]|.
-Proof.
-suff -> : odd #|[set x | odd (deg x)]| = odd (\sum_(x in G) deg x).
-  by rewrite sum_deg mul2n odd_double.
-rewrite -sum1_card big_mkcond /=.
-elim/big_ind2: _ => // [m1 m2 n1 n2 E1 E2|x _]; first by rewrite !oddD E1 E2.
-by rewrite inE; case: ifP.
-Qed.
+Proof. by rewrite odd_card_odd sum_deg mul2n odd_double. Qed.
 
 End Degree.
 
