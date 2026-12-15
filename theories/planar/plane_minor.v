@@ -281,3 +281,148 @@ have [D2 [g2 [emb_g2 leD2]]] := contract_embedding_simple emb_g1 simpleD1 xy
   no_isoG' gd ged.
 by exists D2, g2; split; last exact: leq_trans leD1.
 Qed.
+
+(** ** Minors *)
+
+(** A minor map is preserved by merging two vertices that are mapped to
+the same vertex *)
+Lemma minor_map_smerge2 (G H : sgraph) (phi : G -> option H) (x y : G)
+  (xDy : x != y) :
+  minor_map phi -> phi x = phi y ->
+  minor_map (fun u : smerge2 G x y => phi (val u)).
+Proof.
+move=> [surj_phi conn_phi edge_phi] phixy; pose f := smerge2_proj xDy.
+have phiP a : phi (val (f a)) = phi a.
+  by rewrite smerge2_projE; case: eqVneq => // ->.
+split.
+- by move=> i; have [a pa] := surj_phi i; exists (f a); rewrite phiP.
+- move=> i u v; rewrite !inE => /eqP pu /eqP pv.
+  rewrite -(smerge2_projK xDy u) -(smerge2_projK xDy v).
+  set e' := restrict _ _; apply: (@connect_sub _ (connect e') e') => //.
+  have [uB vB] : val u \in phi @^-1 Some i /\ val v \in phi @^-1 Some i.
+    by rewrite !inE pu pv.
+  apply: homo_connect (conn_phi i _ _ uB vB) => a b /=.
+  rewrite -andbA !inE => /and3P[ai bi ab]; change (connect e' (f a) (f b)).
+  case: (eqVneq (f a) (f b)) => [->|fab]; first exact: connect0.
+  apply: connect1; rewrite /e' /= !inE !phiP ai bi /=.
+  exact: smerge2_proj_hom.
+- move=> i j ij; have [a [b [ai bj ab]]] := edge_phi i j ij.
+  move: ai bj; rewrite !inE => ai bj; exists (f a), (f b).
+  rewrite !inE !phiP ai bj; split => //; apply: smerge2_proj_hom => //.
+  apply: contraTneq ij => fab; move: ai bj.
+  by rewrite -(phiP a) -(phiP b) /f fab => /eqP-> /eqP[->]; rewrite sgP.
+Qed.
+
+(** Taking a minor without isolated vertices preserves embeddings and
+does not increase the genus. We contract edges inside the branch sets
+until they are singletons; the minor is then a subgraph. *)
+Lemma minor_embedding (G H : sgraph) (D : hypermap) (g : D -> G) :
+  embedding g -> minor G H -> no_isolated H ->
+  exists (D' : hypermap) (h : D' -> H), embedding h /\ genus D' <= genus D.
+Proof.
+elim/card_ind: G D g => G IH D g emb_g [phi mphi] no_isoH.
+have [surj_phi conn_phi edge_phi] := mphi.
+pose b := [exists x, exists y, [&& x -- y, phi x == phi y & phi x != None]].
+have [/existsP[x /existsP[y /and3P[xy /eqP pxy pxN]]]|bN] := boolP b.
+  have xDy : x != y by rewrite (sg_edgeNeq xy).
+  pose f := smerge2_proj xDy.
+  have [i pxi] : exists i, phi x = Some i.
+    by case: (phi x) pxN => // i; exists i.
+  have [z zNxy xyz] : exists2 z, z \notin [set x; y] & (x -- z) || (y -- z).
+    apply/exists_inP; apply: contraT; rewrite negb_exists_in => /forall_inP Nz.
+    have [j ij] := no_isoH i.
+    have [x0 [y0 [x0i y0j x0y0]]] := edge_phi i j ij.
+    have clS : closed (--) (mem [set x; y]).
+      move=> u v uv; apply/idP/idP; apply: contraTT => /Nz /norP[xN yN].
+        by rewrite !inE negb_or; apply/andP; split;
+          [apply: contraNneq xN|apply: contraNneq yN] => <-.
+      by rewrite !inE negb_or; apply/andP; split;
+        [apply: contraNneq xN|apply: contraNneq yN] => <-; rewrite sg_sym.
+    have xx0 : connect (--) x x0.
+      have xi : x \in phi @^-1 Some i by rewrite !inE pxi.
+      move: (conn_phi i _ _ xi x0i); apply: connect_sub => u v.
+      by case/andP => _ /connect1.
+    have x0S : x0 \in [set x; y] by rewrite -(closed_connect clS xx0) !inE eqxx.
+    have y0S : y0 \in [set x; y] by rewrite -(clS _ _ x0y0).
+    move: y0j; rewrite !inE; case/set2P: y0S => ->; rewrite -?pxy pxi;
+      by move/eqP=> [ji]; move: ij; rewrite ji sgP.
+  have no_iso' : no_isolated (smerge2 G x y).
+    move=> w; case: (eqVneq (val w) x) => [wx|wDx].
+      have fx : f x = w by apply: val_inj; rewrite smerge2_projE wx ifN.
+      have fy : f y = w by apply: val_inj; rewrite smerge2_projE wx eqxx.
+      exists (f z); case/orP: xyz => [xz|yz].
+        rewrite -fx smerge2_proj_hom //; apply: contraNneq zNxy => /eqP.
+        by rewrite smerge2_proj_eq (sg_edgeNeq xz) !inE eqxx => /andP[].
+      rewrite -fy smerge2_proj_hom //; apply: contraNneq zNxy => /eqP.
+      by rewrite smerge2_proj_eq (sg_edgeNeq yz) !inE eqxx orbT => /andP[].
+    have [z' wz'] := emb_no_isolated emb_g (val w).
+    exists (f z'); rewrite -[w](smerge2_projK xDy) smerge2_proj_hom //.
+    rewrite smerge2_proj_eq (sg_edgeNeq wz') !inE /= (negbTE wDx).
+    by rewrite (negbTE (valP w)).
+  have [D1 [g1 [emb_g1 le1]]] := contract_embedding emb_g xy no_iso'.
+  have ltG : #|smerge2 G x y| < #|G| by rewrite -(card_smerge2 x y).
+  have mphi' := minor_map_smerge2 xDy mphi pxy.
+  have [D2 [h [emb_h le2]]] := IH _ ltG _ _ emb_g1 (ex_intro _ _ mphi') no_isoH.
+  by exists D2, h; split; last exact: leq_trans le1.
+have single i u v : phi u = Some i -> phi v = Some i -> u = v.
+  move=> pu pv; apply/eqP; apply: contraT => uDv.
+  have [ui vi] : u \in phi @^-1 Some i /\ v \in phi @^-1 Some i.
+    by rewrite !inE pu pv.
+  case/connectP: (conn_phi i _ _ ui vi) => [[|w p] /= pth vE].
+    by rewrite vE eqxx in uDv.
+  case/andP: pth => /andP[/andP[_ wi] uw] _; move: wi; rewrite inE => /eqP pw.
+  case/existsP: bN; exists u; apply/existsP; exists w.
+  by rewrite uw pu pw eqxx.
+have /fin_all_exists [s sP] := surj_phi.
+have subHG : subgraph H G.
+  exists s => [i j sij|i j ij _]; first by apply: Some_inj; rewrite -!sP sij.
+  have [u [v [ui vj uv]]] := edge_phi i j ij.
+  move: ui vj; rewrite !inE => /eqP ui /eqP vj.
+  by rewrite -(single _ _ _ ui (sP i)) -(single _ _ _ vj (sP j)).
+exact: subgraph_embedding subHG no_isoH emb_g.
+Qed.
+
+(** ** Plane embeddings *)
+
+Lemma contract_plane_embedding (G : sgraph) (x y : G) :
+  x -- y -> no_isolated (smerge2 G x y) ->
+  plane_embedding G -> inhabited (plane_embedding (smerge2 G x y)).
+Proof.
+move=> xy no_isoG' [D g emb_g planarD].
+have [D' [g' [emb_g' leD']]] := contract_embedding emb_g xy no_isoG'.
+by exists; apply: Build_plane_embedding emb_g' (le_genus_planar leD' planarD).
+Qed.
+
+Lemma minor_plane_embedding (G H : sgraph) :
+  minor G H -> no_isolated H ->
+  plane_embedding G -> inhabited (plane_embedding H).
+Proof.
+move=> mGH no_isoH [D g emb_g planarD].
+have [D' [h [emb_h leD']]] := minor_embedding emb_g mGH no_isoH.
+by exists; apply: Build_plane_embedding emb_h (le_genus_planar leD' planarD).
+Qed.
+
+Lemma no_isolated_Kn n : no_isolated 'K_n.+2.
+Proof.
+move=> i; case: (eqVneq i ord0) => [->|iD0]; last by exists ord0.
+by exists ord_max.
+Qed.
+
+Lemma no_isolated_Knm n m : no_isolated 'K_n.+1,m.+1.
+Proof. by case=> i; [exists (inr ord0)|exists (inl ord0)]. Qed.
+
+(** ** The converse of Wagner's theorem *)
+
+Theorem Wagner_converse (G : sgraph) :
+  inhabited (plane_embedding G) -> ~ minor G 'K_3,3 /\ ~ minor G 'K_5.
+Proof.
+case=> g; split => mGK; [apply: K33nonplanar|apply: K5nonplanar].
+  exact: minor_plane_embedding mGK (@no_isolated_Knm 2 2) g.
+exact: minor_plane_embedding mGK (@no_isolated_Kn 3) g.
+Qed.
+
+(** A graph without isolated vertices has a plane embedding if and only
+if it has neither a ['K_3,3] nor a ['K_5] minor. *)
+Theorem Wagner_iff (G : sgraph) : no_isolated G ->
+  inhabited (plane_embedding G) <-> ~ minor G 'K_3,3 /\ ~ minor G 'K_5.
+Proof. by move=> no_isoG; split; [apply: Wagner_converse|apply: Wagner]. Qed.
