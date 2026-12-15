@@ -49,10 +49,6 @@ Proof. by rewrite -val_eqE. Qed.
 Definition hdel_edge_dart (z : D) (zDx : z != x) (zDex : z != edge x) : D' :=
   Sub (Sub z zDx) (hdel_edge_proof zDx zDex).
 
-Lemma hdel_edge_dartK (z : D) (zDx : z != x) (zDex : z != edge x) :
-  val (val (hdel_edge_dart zDx zDex)) = z.
-Proof. by []. Qed.
-
 Lemma hdel_edge_val (u : D') : val (val u) != x /\ val (val u) != edge x.
 Proof. by case: u => [[u uDx] uDex]. Qed.
 
@@ -227,35 +223,32 @@ Let D' := hdel_edge plainM d.
 
 Let contract_emb (u : D') : G' := h (g (val (val u))).
 
+Let cnode_contract (u v : D') : cnode u v = (contract_emb u == contract_emb v).
+Proof. by rewrite cnode_hdel_edge cnodeM. Qed.
+
+(** Every edge of [G'] is the image of a dart of [D'] *)
+Let contract_edge (u v : G') : u -- v ->
+  exists z : D', contract_emb z = u /\ contract_emb (edge z) = v.
+Proof.
+move=> uv; have [p [q [hp hq pq]]] := smerge2_proj_edge xDy uv.
+have [z [gz gez]] := emb_dart emb_g pq.
+have [zDd zDed] : z != d /\ z != edge d.
+  by apply: proj_dart; rewrite gz gez hp hq (sg_edgeNeq uv).
+exists (hdel_edge_dart plainM zDd zDed).
+by rewrite /contract_emb hdel_edgeE /= gz gez.
+Qed.
+
 Let contract_emb_embedding : embedding contract_emb.
 Proof.
-have lift z : z != d -> z != edge d -> h (g z) \in codom contract_emb.
-  by move=> zDd zDed; apply/codomP; exists (hdel_edge_dart plainM zDd zDed).
 split; first exact: plain_hdel_edge.
-- move=> w; have [wx|wDx] := eqVneq (val w) x.
-    have [w' ww'] := no_isoG' w.
-    have [p [q [hp hq pq]]] := smerge2_proj_edge xDy ww'.
-    have [z [gz gez]] := emb_dart emb_g pq.
-    have [zDd zDed] : z != d /\ z != edge d.
-      by apply: proj_dart; rewrite gz gez hp hq (sg_edgeNeq ww').
-    by rewrite -hp -gz; apply: lift.
-  have [z gz] := codomP (emb_surj emb_g (val w)).
-  rewrite -(smerge2_projK xDy w) gz; apply: lift.
-    by apply: contra_neq wDx => zd; rewrite gz zd gd.
-  by apply: contra_neq (valP w) => zed; rewrite gz zed ged.
-- by move=> u v; rewrite cnode_hdel_edge cnodeM.
-- move=> u v; apply/exists_inP/idP => [[z]|uv].
-    rewrite !inE !cnode_hdel_edge !cnodeM => /eqP hu /eqP hv.
-    rewrite /contract_emb hu hv hdel_edgeE.
-    apply: smerge2_proj_hom; first by rewrite -(emb_edge emb_g) adjn_edge.
+- by move=> w; have [w' /contract_edge[z [<- _]]] := no_isoG' w; apply: codom_f.
+- exact: cnode_contract.
+- move=> u v; apply/exists_inP/idP => [[z]|/contract_edge[z [zu zv]]].
+    rewrite !inE !cnode_contract => /eqP-> /eqP->.
+    rewrite /contract_emb hdel_edgeE; apply: smerge2_proj_hom.
+      by rewrite -(emb_edge emb_g) adjn_edge.
     by case: (hdel_edge_val z) => zDd zDed; apply: dart_proj.
-  have [p [q [hp hq pq]]] := smerge2_proj_edge xDy uv.
-  have [z [gz gez]] := emb_dart emb_g pq.
-  have [zDd zDed] : z != d /\ z != edge d.
-    by apply: proj_dart; rewrite gz gez hp hq (sg_edgeNeq uv).
-  exists (hdel_edge_dart plainM zDd zDed).
-    by rewrite inE cnode_hdel_edge cnodeM /= gz hp.
-  by rewrite inE cnode_hdel_edge hdel_edgeE cnodeM /= gez hq.
+  by exists z; rewrite inE cnode_contract ?zu ?zv.
 Qed.
 
 Lemma contract_embedding_simple :
@@ -313,6 +306,21 @@ split.
   by rewrite -(phiP a) -(phiP b) /f fab => /eqP-> /eqP[->]; rewrite sgP.
 Qed.
 
+(** Merging the ends of an edge leaves no isolated vertex if some other
+vertex is adjacent to one of them *)
+Lemma no_isolated_smerge2 (G : sgraph) (x y z : G) :
+  no_isolated G -> x != y -> z \notin [set x; y] -> (x -- z) || (y -- z) ->
+  no_isolated (smerge2 G x y).
+Proof.
+move=> no_isoG xDy; rewrite !inE negb_or => /andP[zDx zDy] xyz w.
+have [wx|wDx] := eqVneq (val w) x.
+  by exists (Sub z zDy); rewrite /edge_rel/= wx eqxx zDx /= ![z -- _]sg_sym.
+have [z' wz'] := no_isoG (val w).
+case: (eqVneq z' y) wz' => [->|z'Dy] wz'.
+  by exists (Sub x xDy); rewrite /edge_rel/= (negbTE wDx) eqxx /= wz' orbT.
+by exists (Sub z' z'Dy); apply: smerge2_edge.
+Qed.
+
 (** Taking a minor without isolated vertices preserves embeddings and
 does not increase the genus. We contract edges inside the branch sets
 until they are singletons; the minor is then a subgraph. *)
@@ -325,40 +333,23 @@ have [surj_phi conn_phi edge_phi] := mphi.
 pose b := [exists x, exists y, [&& x -- y, phi x == phi y & phi x != None]].
 have [/existsP[x /existsP[y /and3P[xy /eqP pxy pxN]]]|bN] := boolP b.
   have xDy : x != y by rewrite (sg_edgeNeq xy).
-  pose f := smerge2_proj xDy.
   have [i pxi] : exists i, phi x = Some i.
     by case: (phi x) pxN => // i; exists i.
   have [z zNxy xyz] : exists2 z, z \notin [set x; y] & (x -- z) || (y -- z).
     apply/exists_inP; apply: contraT; rewrite negb_exists_in => /forall_inP Nz.
+    have clS : closed (--) (mem [set x; y]).
+      apply: intro_closed => [|u v uv]; first exact: sconnect_sym.
+      apply: contraTT => /Nz; rewrite !inE => /norP[xNv yNv].
+      by apply/norP; split; apply/eqP => ux; [move: xNv|move: yNv]; rewrite -ux uv.
     have [j ij] := no_isoH i.
     have [x0 [y0 [x0i y0j x0y0]]] := edge_phi i j ij.
-    have clS : closed (--) (mem [set x; y]).
-      move=> u v uv; apply/idP/idP; apply: contraTT => /Nz /norP[xN yN].
-        by rewrite !inE negb_or; apply/andP; split;
-          [apply: contraNneq xN|apply: contraNneq yN] => <-.
-      by rewrite !inE negb_or; apply/andP; split;
-        [apply: contraNneq xN|apply: contraNneq yN] => <-; rewrite sg_sym.
-    have xx0 : connect (--) x x0.
-      have xi : x \in phi @^-1 Some i by rewrite !inE pxi.
-      move: (conn_phi i _ _ xi x0i); apply: connect_sub => u v.
-      by case/andP => _ /connect1.
+    have xi : x \in phi @^-1 Some i by rewrite !inE pxi.
+    have xx0 := sub_restrict_connect (conn_phi i _ _ xi x0i).
     have x0S : x0 \in [set x; y] by rewrite -(closed_connect clS xx0) !inE eqxx.
     have y0S : y0 \in [set x; y] by rewrite -(clS _ _ x0y0).
     move: y0j; rewrite !inE; case/set2P: y0S => ->; rewrite -?pxy pxi;
       by move/eqP=> [ji]; move: ij; rewrite ji sgP.
-  have no_iso' : no_isolated (smerge2 G x y).
-    move=> w; case: (eqVneq (val w) x) => [wx|wDx].
-      have fx : f x = w by apply: val_inj; rewrite smerge2_projE wx ifN.
-      have fy : f y = w by apply: val_inj; rewrite smerge2_projE wx eqxx.
-      exists (f z); case/orP: xyz => [xz|yz].
-        rewrite -fx smerge2_proj_hom //; apply: contraNneq zNxy => /eqP.
-        by rewrite smerge2_proj_eq (sg_edgeNeq xz) !inE eqxx => /andP[].
-      rewrite -fy smerge2_proj_hom //; apply: contraNneq zNxy => /eqP.
-      by rewrite smerge2_proj_eq (sg_edgeNeq yz) !inE eqxx orbT => /andP[].
-    have [z' wz'] := emb_no_isolated emb_g (val w).
-    exists (f z'); rewrite -[w](smerge2_projK xDy) smerge2_proj_hom //.
-    rewrite smerge2_proj_eq (sg_edgeNeq wz') !inE /= (negbTE wDx).
-    by rewrite (negbTE (valP w)).
+  have no_iso' := no_isolated_smerge2 (emb_no_isolated emb_g) xDy zNxy xyz.
   have [D1 [g1 [emb_g1 le1]]] := contract_embedding emb_g xy no_iso'.
   have ltG : #|smerge2 G x y| < #|G| by rewrite -(card_smerge2 x y).
   have mphi' := minor_map_smerge2 xDy mphi pxy.
