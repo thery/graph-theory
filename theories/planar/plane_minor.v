@@ -24,63 +24,6 @@ Walkup transformations (which do not increase the genus). Together with
 theorem and hence the characterisation of the graphs having a plane
 embedding as the graphs with neither a ['K_5] nor a ['K_3,3] minor. *)
 
-(** ** Projecting a graph onto [smerge2 G x y] *)
-
-Section SMerge2Proj.
-Variables (G : sgraph) (x y : G) (xDy : x != y).
-Local Notation G' := (smerge2 G x y).
-
-(** [smerge2_proj] maps [y] to [x] and every other vertex to itself *)
-Definition smerge2_proj (z : G) : G' := insubd (Sub x xDy : G') z.
-
-Lemma smerge2_projE z : val (smerge2_proj z) = if z == y then x else z.
-Proof. by rewrite val_insubd; case: eqVneq. Qed.
-
-Lemma smerge2_projK (u : G') : smerge2_proj (val u) = u.
-Proof. exact: valKd. Qed.
-
-Lemma smerge2_proj_eq a b :
-  (smerge2_proj a == smerge2_proj b) =
-  (a == b) || (a \in [set x; y]) && (b \in [set x; y]).
-Proof.
-rewrite -val_eqE !smerge2_projE !inE.
-case: (eqVneq a y) => [->|aDy]; case: (eqVneq b y) => [->|bDy] //=.
-- by rewrite !eqxx.
-- by rewrite (negbTE aDy) !orbF orbT andbT.
-- by case: (eqVneq a x) => [->|aDx] /=; rewrite ?orbF 1?eq_sym ?orbb ?andbF.
-Qed.
-
-Lemma smerge2_proj_hom : hom_s smerge2_proj.
-Proof.
-move=> a b ab; rewrite -val_eqE /edge_rel/= !smerge2_projE.
-case: (eqVneq a y) ab => [->|aDy] ab.
-  have bDy : b != y by rewrite eq_sym (sg_edgeNeq ab).
-  rewrite (negbTE bDy) eqxx /= => xDb.
-  by rewrite eq_sym xDb [b -- y]sg_sym ab orbT.
-case: (eqVneq b y) ab => [->|bDy] ab /=.
-  by rewrite eqxx /= => ->; rewrite ab orbT.
-move=> _; exact: (@smerge2_edge G x y (Sub a aDy) (Sub b bDy) ab).
-Qed.
-
-Lemma smerge2_proj_edge (u v : G') : u -- v ->
-  exists a b, [/\ smerge2_proj a = u, smerge2_proj b = v & a -- b].
-Proof.
-have projx (w : G') : val w = x -> smerge2_proj x = w /\ smerge2_proj y = w.
-  by move=> wx; split; apply: val_inj; rewrite smerge2_projE ?if_same ?eqxx.
-rewrite /edge_rel/=.
-case: (eqVneq (val u) x) => [ux|uDx]; case: (eqVneq (val v) x) => [vx|vDx] /=.
-- by rewrite ux vx sgP.
-- have [hx hy] := projx u ux.
-  case/orP => vxy; [exists x|exists y]; exists (val v).
-  all: by rewrite ?hx ?hy smerge2_projK sg_sym.
-- have [hx hy] := projx v vx.
-  case/orP => uxy; [exists (val u), x|exists (val u), y].
-  all: by rewrite ?hx ?hy smerge2_projK.
-- by move=> uv; exists (val u), (val v); rewrite !smerge2_projK.
-Qed.
-
-End SMerge2Proj.
-
 (** ** Contracting an edge of an embedded graph *)
 
 Lemma emb_dart (G : sgraph) (D : hypermap) (g : D -> G) (u v : G) :
@@ -240,16 +183,9 @@ have phiP a : phi (val (f a)) = phi a.
   by rewrite smerge2_projE; case: eqVneq => // ->.
 split.
 - by move=> i; have [a pa] := surj_phi i; exists (f a); rewrite phiP.
-- move=> i u v; rewrite !inE => /eqP pu /eqP pv.
-  rewrite -(smerge2_projK xDy u) -(smerge2_projK xDy v).
-  set e' := restrict _ _; apply: (@connect_sub _ (connect e') e') => //.
-  have [uB vB] : val u \in phi @^-1 Some i /\ val v \in phi @^-1 Some i.
-    by rewrite !inE pu pv.
-  apply: homo_connect (conn_phi i _ _ uB vB) => a b /=.
-  rewrite -andbA !inE => /and3P[ai bi ab]; change (connect e' (f a) (f b)).
-  case: (eqVneq (f a) (f b)) => [->|fab]; first exact: connect0.
-  apply: connect1; rewrite /e' /= !inE !phiP ai bi /=.
-  exact: smerge2_proj_hom.
+- move=> i u v; rewrite !inE => uB vB.
+  apply: smerge2_proj_connect (conn_phi i (val u) (val v) _ _); rewrite ?inE //.
+  by move=> a; rewrite !inE phiP.
 - move=> i j ij; have [a [b [ai bj ab]]] := edge_phi i j ij.
   move: ai bj; rewrite !inE => ai bj; exists (f a), (f b).
   rewrite !inE !phiP ai bj; split => //; apply: smerge2_proj_hom => //.

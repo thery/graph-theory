@@ -58,28 +58,16 @@ suff decB' : sdecomp (Forest forest_T') G (fun u => B (val u)).
   exists (Forest forest_T'), (fun u => B (val u)); split => //.
     by apply/bigmax_leqP => u _; exact: leq_bigmax.
   by rewrite /= -(card_smerge2 x y).
-pose f := insubd (Sub x xDy : smerge2 T x y).
+pose f := smerge2_proj xDy.
 have Bf t : B t \subset B (val (f t)).
-  by rewrite val_insubd; case: ifP => // /negbFE/eqP->; apply/subsetP.
+  by rewrite smerge2_projE; case: ifP => // /eqP->; apply/subsetP.
 split.
 - move=> z; case: (sbag_cover decB z) => t zt; exists (f t).
   exact: (subsetP (Bf t)).
 - move=> z1 z2 /(sbag_edge decB) [t /andP[z1t z2t]]; exists (f t).
   by rewrite (subsetP (Bf t)) // (subsetP (Bf t)).
-- move=> z u v zu zv; rewrite -(valKd (Sub x xDy) u) -(valKd (Sub x xDy) v).
-  set e' := restrict _ _; apply: (@connect_sub _ (connect e') e') => //.
-  apply: homo_connect (sbag_conn decB zu zv) => a b /=.
-  rewrite -andbA => /and3P[za zb ab]; change (connect e' (f a) (f b)).
-  case: (eqVneq (f a) (f b)) => [->|fab]; first exact: connect0.
-  apply: connect1; rewrite /e' /= !inE (subsetP (Bf a)) // (subsetP (Bf b)) //=.
-  move: fab; rewrite /f /edge_rel/= -val_eqE !val_insubd /=.
-  case: (eqVneq a y) ab => [->|aDy] ab.
-    have bDy : b != y by rewrite eq_sym (sg_edgeNeq ab).
-    rewrite bDy /= eqxx /= eq_sym => bDx; rewrite bDx /=.
-    by apply/orP; right; rewrite sg_sym.
-  case: (eqVneq b y) ab => [->|bDy] ab /=.
-    by move=> aDx; rewrite eqxx andbF aDx /=; apply/orP; right.
-  move=> _; exact: (@smerge2_edge T x y (Sub a aDy) (Sub b bDy) ab).
+- move=> z u v zu zv; apply: smerge2_proj_connect (sbag_conn decB zu zv).
+  by move=> t; rewrite !inE => /(subsetP (Bf t)).
 Qed.
 
 (** In a decomposition, a node sharing its non-empty bag with another
