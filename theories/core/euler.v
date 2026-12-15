@@ -1,5 +1,5 @@
 From mathcomp Require Import all_boot.
-From GraphTheory Require Import preliminaries digraph mgraph.
+From GraphTheory Require Import preliminaries digraph mgraph degree.
 
 Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 Set Implicit Arguments.
@@ -60,6 +60,9 @@ apply/orP/existsP => [[]|[[] ->]];
   by [exists true | exists false | right | left].
 Qed.
 
+Lemma ends_at_eq0 x e : ~~ incident x e -> ends_at x e = 0.
+Proof. by rewrite -ends_at_gt0 lt0n negbK => /eqP. Qed.
+
 Lemma sum_mdeg : \sum_(x in G) mdeg x = 2 * #|edge G|.
 Proof.
 have s1 y : \sum_(x in G) (y == x) = 1.
@@ -69,13 +72,7 @@ by rewrite exchange_big /= big_bool muln1 !s1.
 Qed.
 
 Lemma even_card_odd_mdeg : ~~ odd #|[set x | odd (mdeg x)]|.
-Proof.
-suff -> : odd #|[set x | odd (mdeg x)]| = odd (\sum_(x in G) mdeg x).
-  by rewrite sum_mdeg mul2n odd_double.
-rewrite -sum1_card big_mkcond /=.
-elim/big_ind2: _ => // [m1 m2 n1 n2 E1 E2|x _]; first by rewrite !oddD E1 E2.
-by rewrite inE; case: ifP.
-Qed.
+Proof. by rewrite odd_card_odd sum_mdeg mul2n odd_double. Qed.
 
 (** ** Undirected walks *)
 
@@ -182,8 +179,7 @@ have [<-|yNt] := eqVneq y t; first by exists [::]; rewrite cats0.
 have [e /andP[eF eNw] /existsP[b /eqP eby]] :
     exists2 e, (e \in F) && (e \notin w) & incident y e.
   apply/exists_inP; move: (wP y); rewrite eqxx eq_sym (negbTE yNt).
-  apply: contraLR => /exists_inPn eN; rewrite big1 // => e /eN.
-  by rewrite -ends_at_gt0 lt0n negbK => /eqP.
+  by apply: contraLR => /exists_inPn eN; rewrite big1 // => e /eN/ends_at_eq0.
 have ltw : #|F| - size (w ++ [:: e]) < #|F| - size w.
   rewrite size_cat addn1 subnS ltn_predL subn_gt0 -ltnS.
   rewrite -[(size w).+1]/(size (e :: w)) -(card_uniqP _) /= ?eNw //.
@@ -304,8 +300,7 @@ have oddE z : odd (mdeg z) = (z == u) || (z == v).
   by move/setP: defA => /(_ z); rewrite !inE.
 have [e /existsP[b /eqP ebu]] : exists e, incident u e.
   have := oddE u; rewrite eqxx => oddu; apply/existsP; apply: contraLR oddu.
-  move=> /existsPn eN; rewrite /mdeg big1 // => e _.
-  by move: (eN e); rewrite -ends_at_gt0 lt0n negbK => /eqP.
+  by move=> /existsPn eN; rewrite /mdeg big1 // => e _; exact: ends_at_eq0.
 have [q qW] : exists q, uwalk x u q.
   have [p pW] := reach e; case: b ebu => <-; last by exists p.
   by exists (p ++ [:: e]); apply: uwalk_cat pW (uwalk1 false e).
