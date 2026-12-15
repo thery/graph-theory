@@ -24,55 +24,6 @@ Walkup transformations (which do not increase the genus). Together with
 theorem and hence the characterisation of the graphs having a plane
 embedding as the graphs with neither a ['K_5] nor a ['K_3,3] minor. *)
 
-(** ** Deleting an edge of a plain hypermap *)
-
-Section DeleteEdge.
-Variables (D : hypermap) (plainD : plain D) (x : D).
-
-Local Notation "'@cnode[' G ]" := (fconnect (@node G))
-  (at level 1, format "'@cnode[' G ]").
-
-Let exDx : edge x != x. Proof. by rewrite plain_neq. Qed.
-
-(** The darts [x] and [edge x] are removed by two Walkup transformations *)
-Definition hdel_edge := @WalkupE (WalkupF x) (Sub (edge x) exDx).
-
-Local Notation D' := hdel_edge.
-
-Lemma genus_hdel_edge : genus D' <= genus D.
-Proof. exact: leq_trans (le_genus_WalkupE _) (le_genus_WalkupF _). Qed.
-
-Lemma hdel_edge_proof (z : D) (zDx : z != x) (zDex : z != edge x) :
-  (Sub z zDx : WalkupF x) != Sub (edge x) exDx.
-Proof. by rewrite -val_eqE. Qed.
-
-Definition hdel_edge_dart (z : D) (zDx : z != x) (zDex : z != edge x) : D' :=
-  Sub (Sub z zDx) (hdel_edge_proof zDx zDex).
-
-Lemma hdel_edge_val (u : D') : val (val u) != x /\ val (val u) != edge x.
-Proof. by case: u => [[u uDx] uDex]. Qed.
-
-Lemma hdel_edgeE (u : D') : val (val (edge u)) = @edge D (val (val u)).
-Proof.
-have plain_eq := plain_eq plainD.
-rewrite /= ![sval (if _ then _ else _)]fun_if /= -!val_eqE /=.
-rewrite !plain_eq !eqxx ifF // -(inj_eq edgeI) plain_eq.
-by case: (hdel_edge_val u) => _ /negbTE.
-Qed.
-
-Lemma plain_hdel_edge : plain D'.
-Proof.
-apply/plainP => u _; split.
-- by do 2 apply: val_inj; rewrite !hdel_edgeE plain_eq.
-- by rewrite -!val_eqE /= -!/(val (val _)) hdel_edgeE plain_neq.
-Qed.
-
-Lemma cnode_hdel_edge (u v : D') :
-  cnode u v = @cnode[D] (val (val u)) (val (val v)).
-Proof. by rewrite !walkup.fconnect_skip. Qed.
-
-End DeleteEdge.
-
 (** ** Projecting a graph onto [smerge2 G x y] *)
 
 Section SMerge2Proj.
