@@ -212,8 +212,7 @@ Qed.
 Theorem plane_mindeg (G : sgraph) : inhabited (plane_embedding G) -> δ(G) <= 5.
 Proof.
 move=> gG; have [G2|G3] := leqP #|G| 2.
-  apply: leq_trans (_ : #|G| <= 5); last exact: leq_trans G2 _.
-  by rewrite /mindeg; elim/big_rec: _ => // x m _; rewrite geq_min orbC => ->.
+  exact: leq_trans (bigminn_le_id _ _ _) (leq_trans G2 _).
 rewrite -ltnS -(ltn_pmul2r (leq_trans _ G3)) //.
 apply: leq_ltn_trans (_ : δ(G) * #|G| <= 2 * #|E(G)|) _.
   rewrite -sum_deg mulnC -sum_nat_const.
