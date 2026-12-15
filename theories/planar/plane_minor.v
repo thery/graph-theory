@@ -1,5 +1,5 @@
 From mathcomp Require Import all_boot.
-From fourcolor Require Import hypermap geometry walkup.
+From fourcolor Require Import hypermap geometry.
 From GraphTheory Require Import edone preliminaries digraph sgraph.
 From GraphTheory Require Import minor smerge.
 From GraphTheory Require Import hmap_ops embedding wagner.
@@ -290,8 +290,8 @@ have [/existsP[x /existsP[y /and3P[xy /eqP pxy pxN]]]|bN] := boolP b.
     apply/exists_inP; apply: contraT; rewrite negb_exists_in => /forall_inP Nz.
     have clS : closed (--) (mem [set x; y]).
       apply: intro_closed => [|u v uv]; first exact: sconnect_sym.
-      apply: contraTT => /Nz; rewrite !inE => /norP[xNv yNv].
-      by apply/norP; split; apply/eqP => ux; [move: xNv|move: yNv]; rewrite -ux uv.
+      move=> uS; apply: contraT => /Nz.
+      by case/set2P: uS => <-; rewrite uv ?orbT.
     have [j ij] := no_isoH i.
     have [x0 [y0 [x0i y0j x0y0]]] := edge_phi i j ij.
     have xi : x \in phi @^-1 Some i by rewrite !inE pxi.
