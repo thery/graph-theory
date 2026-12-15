@@ -82,6 +82,9 @@ have cl : closed glink (mem [:: x; edge x]).
 by move=> /(closed_connect cl) <-; rewrite !inE eqxx.
 Qed.
 
+Let root_glink (x : D) : roots glink (root glink x).
+Proof. by rewrite roots_root //; apply: glinkC. Qed.
+
 Lemma n_comp_face2 :
   \sum_(x in froots (@face D)) (arity x == 2) <= n_comp glink D.
 Proof.
@@ -98,7 +101,7 @@ have rinj : {in P &, injective (root (@glink D))}.
   by rewrite root_connect //; apply/fconnect_sym/faceI.
 rewrite -(card_in_imset rinj).
 apply/subset_leq_card/subsetP => _ /imsetP[x _ ->].
-by rewrite inE /= roots_root //; apply: glinkC.
+by rewrite inE /= root_glink.
 Qed.
 
 Lemma plane_card_edges a : 2 < #|G| ->
@@ -120,7 +123,7 @@ have DG : #|G| <= #|D| by rewrite -(emb_ncard embg); apply: max_card.
 have c1 : 0 < n_comp (--) G.
   have /card_gt0P[d _] : 0 < #|D| by apply: leq_trans DG; apply: ltnW (ltnW G3).
   rewrite -(emb_n_comp embg); apply/card_gt0P; exists (root glink d).
-  by rewrite inE /= roots_root //; apply: glinkC.
+  by rewrite inE /= root_glink.
 have c2 : 0 < k -> 1 < n_comp (--) G.
   pose P := [pred x in froots (@face D) | arity x == 2].
   have [x /andP[_ /eqP ax2] _|noP] := pickP P; last first.
@@ -138,7 +141,7 @@ have c2 : 0 < k -> 1 < n_comp (--) G.
   apply: leq_trans (_ : 2 <= #|[set root glink x; root glink y]|) _.
     by rewrite cards2 rxy.
   apply/subset_leq_card/subsetP => r.
-  by rewrite !inE => /pred2P[]->; rewrite roots_root //; apply: glinkC.
+  by rewrite !inE => /pred2P[]->; rewrite root_glink.
 move: (n_comp _ _) (#|E(G)|) (#|G|) (fcard _ _) k E S kc c1 c2.
 move=> c m n f {}k E S kc c1 c2.
 have key : (a + 2).*2 + a * k <= (a + 2) * c.*2.
