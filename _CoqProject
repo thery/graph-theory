@@ -37,6 +37,7 @@ theories/core/excluded.v
 theories/core/checkpoint.v
 theories/core/cp_minor.v
 theories/core/smerge.v #(ITP 21)
+theories/core/treewidth_number.v
 
 ## soundness and completeness for 2pdom (CPP20)
 theories/core/structures.v
@@ -64,6 +65,7 @@ theories/core/dom.v
 theories/core/partition.v
 theories/core/coloring.v
 theories/core/wpgt.v
+theories/core/degeneracy.v
 theories/core/ramsey.v
 
 ## Euler's theorem for multigraphs
