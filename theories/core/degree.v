@@ -93,6 +93,12 @@ Proof. by rewrite edges_sum_degrees. Qed.
 Lemma even_card_odd_deg : ~~ odd #|[set x | odd (deg x)]|.
 Proof. by rewrite odd_card_odd sum_deg mul2n odd_double. Qed.
 
+Lemma mindeg_card : mindeg * #|G| <= 2 * #|E(G)|.
+Proof.
+rewrite -sum_deg mulnC -sum_nat_const.
+by apply: leq_sum => x _; exact: geq_mindeg.
+Qed.
+
 End Degree.
 
 Notation "δ( G )" := (mindeg G) (format "δ( G )").

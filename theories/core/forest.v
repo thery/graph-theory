@@ -171,12 +171,11 @@ End Trees.
 (** A forest with at least one node has a node of degree at most 1. *)
 Lemma forest_leaf (T : forest) (t0 : T) : exists t : T, #|N(t)| <= 1.
 Proof.
-case: (pickP [pred t : T | #|N(t)| <= 1]) => [t tN|degT]; first by exists t.
-have : 2 * #|T| <= 2 * #|E(T)|.
-  rewrite -sum_deg mulnC -sum_nat_const; apply: leq_sum => t _.
-  by have := degT t; rewrite /= /deg ltnNge => ->.
-rewrite leq_mul2l /= -(card_edge_forest (@forest_is_forest T)).
-by rewrite -{2}[#|E(T)|]addn0 leq_add2l leqNgt (card_components_gt0 t0).
+have T0 : 0 < #|T| by apply/card_gt0P; exists t0.
+have [t Dt] := eq_mindeg T0; exists t; rewrite -/(deg t) -Dt -ltnS.
+rewrite -(ltn_pmul2r T0) (leq_ltn_trans (mindeg_card T)) // ltn_pmul2l //.
+rewrite -(card_edge_forest (@forest_is_forest T)) -{1}[#|E(T)|]addn0 ltn_add2l.
+exact: card_components_gt0 t0.
 Qed.
 
 Section SpanningTree.

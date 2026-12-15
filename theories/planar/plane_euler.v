@@ -209,9 +209,7 @@ Proof.
 move=> gG; have [G2|G3] := leqP #|G| 2.
   exact: leq_trans (bigminn_le_id _ _ _) (leq_trans G2 _).
 rewrite -ltnS -(ltn_pmul2r (leq_trans _ G3)) //.
-apply: leq_ltn_trans (_ : δ(G) * #|G| <= 2 * #|E(G)|) _.
-  rewrite -sum_deg mulnC -sum_nat_const.
-  by apply: leq_sum => x _; exact: geq_mindeg.
+apply: leq_ltn_trans (mindeg_card G) _.
 rewrite -[6]/(2 * 3) -mulnA ltn_pmul2l //.
 by apply: leq_trans (plane_card_E gG G3); rewrite -addn1 leq_add2l.
 Qed.
