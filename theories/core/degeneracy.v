@@ -1,6 +1,6 @@
 From mathcomp Require Import all_boot.
 From GraphTheory Require Import preliminaries digraph sgraph treewidth minor.
-From GraphTheory Require Import smerge forest dom partition coloring degree.
+From GraphTheory Require Import forest dom partition coloring degree.
 From GraphTheory Require Import treewidth_number.
 
 Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
@@ -109,19 +109,6 @@ End Greedy.
 Section Treewidth.
 Variable G : sgraph.
 
-(** A forest with at least one node has a node of degree at most 1. *)
-Lemma forest_leaf (T : forest) (t0 : T) : exists t : T, #|N(t)| <= 1.
-Proof.
-case: (pickP [pred t : T | #|N(t)| <= 1]) => [t tN|degT]; first by exists t.
-have compT : 0 < #|components [set: T]|.
-  by apply/card_gt0P; exists (component_of t0); exact: component_of_components.
-have : 2 * #|T| <= 2 * #|E(T)|.
-  rewrite -sum_deg mulnC -sum_nat_const; apply: leq_sum => t _.
-  by have := degT t; rewrite /= /deg ltnNge => ->.
-rewrite leq_mul2l /= -(card_edge_forest (@forest_is_forest T)).
-by rewrite -{2}[#|E(T)|]addn0 leq_add2l leqNgt compT.
-Qed.
-
 (** A vertex of a bag that occurs in no neighboring bag has all its
 neighbors in that bag. *)
 Lemma decomp_private (T : forest) (B : T -> {set G}) (t : T) (x : G) :
@@ -151,12 +138,9 @@ Proof.
 elim/(size_ind (fun T : forest => #|T|)) : T B => T IH B decB.
 have merge s t : s != t -> s -- t \/ N(t) = set0 -> B t \subset B s ->
     exists x : G, deg x < width B.
-  move=> sDt st Bts; have forest_T' := smerge2_forest st.
-  have [|x ltx] := IH (Forest forest_T') _ (fun u => B (val u))
-    (smerge2_decomp sDt forest_T' decB Bts).
-    by rewrite /= -(card_smerge2 s t).
-  exists x; apply: leq_trans ltx _.
-  by apply/bigmax_leqP => u _; exact: leq_bigmax.
+  move=> sDt st Bts.
+  have [T' [B' [decB' wB' ltT]]] := smerge2_decomp decB sDt st Bts.
+  by have [x ltx] := IH T' ltT B' decB'; exists x; exact: leq_trans ltx wB'.
 have [t0 x0t0] := sbag_cover decB x0; have [t tN] := forest_leaf t0.
 have [/exists_inP[x xt /forall_inP xN]|] :=
   boolP [exists x in B t, [forall s in N(t), x \notin B s]].
@@ -179,10 +163,7 @@ Qed.
 (** Graphs of treewidth [k] have a vertex of degree at most [k]. *)
 Lemma mindeg_treewidth : δ(G) <= treewidth G.
 Proof.
-have [G0|/card_gt0P[x0 _]] := posnP #|G|.
-  rewrite /mindeg; apply: (big_ind (fun n => n <= treewidth G)); rewrite ?G0 //.
-    by move=> m n; rewrite geq_min => ->.
-  by move=> x; have := card0_eq G0 x.
+have [/mindeg0->//|/card_gt0P[x0 _]] := posnP #|G|.
 have [T [B [decB wB]]] := treewidth_decomp G.
 have [x ltx] := decomp_deg x0 decB.
 by apply: leq_trans (geq_mindeg x) _; rewrite -ltnS (leq_trans ltx).

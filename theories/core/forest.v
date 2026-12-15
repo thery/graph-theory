@@ -1,5 +1,6 @@
 From mathcomp Require Import all_boot.
 From GraphTheory Require Import preliminaries digraph sgraph treewidth minor distance.
+From GraphTheory Require Import degree.
 
 Set SsrOldRewriteGoalsOrder.  (* change Set to Unset when porting the file, then remove the line when requiring MathComp >= 2.6 *)
 Set Implicit Arguments.
@@ -14,7 +15,8 @@ A forest with [n] vertices and [c] connected components has [n - c]
 edges (stated as [#|E(G)| + c = n]); in particular a tree with [n]
 vertices has [n - 1] edges. Conversely, a forest or a connected graph
 with [n - 1] edges is a tree. Every connected graph has a spanning
-tree, i.e., a tree on all its vertices that is a [subgraph] of it.
+tree, i.e., a tree on all its vertices that is a [subgraph] of it. A
+non-empty forest has a vertex of degree at most 1 ([forest_leaf]).
 
 The edge counts orient the edges of a graph towards a root in each
 connected component: every other vertex [x] has a neighbor [parent x]
@@ -44,35 +46,19 @@ move/(congr1 (fun s : Path r x => last r (belast r (val s)))).
 by rewrite /= !cats1 !belast_rcons /= !path_last.
 Qed.
 
-Let root x := odflt x [pick y in component_of x].
-
 Let parent x :=
-  odflt x [pick y in N(x) | dist (root x) y < dist (root x) x].
+  odflt x [pick y in N(x) | dist (root (--) x) y < dist (root (--) x) x].
 
-Let roots := [set x | root x == x].
+Let roots := [set x : G | root (--) x == x].
 
-Let root_mem x : root x \in component_of x.
-Proof. by rewrite /root; case: pickP => [//|/(_ x)]; rewrite in_component_of. Qed.
+Let root_connect x : connect (--) (root (--) x) x.
+Proof. by rewrite sconnect_sym connect_root. Qed.
 
-Let root_connect x : connect (--) (root x) x.
-Proof.
-rewrite sconnect_sym; case/components_pblockP : (root_mem x) => p _.
-exact: Path_connect p.
-Qed.
+Let root_edge x y : x -- y -> root (--) x = root (--) y.
+Proof. by move/connect1/(rootP (@sconnect_sym G)). Qed.
 
-Let root_eq x y : component_of x = component_of y -> root x = root y.
-Proof.
-rewrite /root => ->; case: pickP => [//|/(_ y)]; by rewrite in_component_of.
-Qed.
-
-Let root_edge x y : x -- y -> root x = root y.
-Proof.
-rewrite sg_sym => yx; apply/root_eq/same_component/components_pblockP.
-by exists (edgep yx).
-Qed.
-
-Let parentP x :
-  root x != x -> x -- parent x /\ dist (root x) (parent x) < dist (root x) x.
+Let parentP x : root (--) x != x ->
+  x -- parent x /\ dist (root (--) x) (parent x) < dist (root (--) x) x.
 Proof.
 rewrite /parent => rNx; case: pickP => [y /andP[]|]; first by rewrite inE.
 have [y xy <-] := dist_parent (root_connect x) rNx.
@@ -81,15 +67,10 @@ Qed.
 
 Let card_roots : #|roots| = #|components [set: G]|.
 Proof.
-have rootK x : root (root x) = root x by exact/root_eq/same_component/root_mem.
-have -> : components [set: G] = (@component_of G) @: roots.
-  apply/setP => C; apply/idP/imsetP => [compC|[x _ ->]]; last first.
-    exact: component_of_components.
-  have [y yC] := components_nonempty compC.
-  exists (root y); first by rewrite inE rootK.
-  by rewrite (same_component (root_mem y)) (mem_component compC yC).
-apply/esym/card_in_imset => x y; rewrite !inE => /eqP rx /eqP ry /root_eq.
-by rewrite rx ry.
+have eqT : restrict [set: G] (--) =2 (--) by move=> u v; rewrite /= !inE.
+rewrite /components -n_comp_partition => [|u v|u v _]; last by rewrite !inE.
+- by apply: eq_card => x; rewrite !inE /= andbT -(eq_root eqT x).
+- by rewrite !(eq_connect eqT) sconnect_sym.
 Qed.
 
 Let parent_inj : {in ~: roots &, injective (fun x => [set x; parent x])}.
@@ -109,10 +90,11 @@ Let forest_parent_edges :
   is_forest [set: G] -> E(G) \subset [set [set x; parent x] | x in ~: roots].
 Proof.
 move=> forest_G; apply/subsetP => _ /edgesP [x [y [-> xy]]].
-wlog le_yx : x y xy / dist (root x) y <= dist (root x) x => [W|].
-  case: (leqP (dist (root x) y) (dist (root x) x)) => [|/ltnW]; first exact: W.
+wlog le_yx : x y xy / dist (root (--) x) y <= dist (root (--) x) x => [W|].
+  have [|/ltnW] := leqP (dist (root (--) x) y) (dist (root (--) x) x).
+    exact: W.
   by rewrite (root_edge xy) setUC; apply: W; rewrite sg_sym.
-have rx : root x != x.
+have rx : root (--) x != x.
   by apply: contraTneq le_yx => ->; rewrite distxx leqn0 dist_eq0 sg_edgeNeq.
 have [xp lt_px] := parentP rx.
 rewrite (forest_parent forest_G (root_connect x) xy xp le_yx (ltnW lt_px)).
@@ -141,6 +123,9 @@ End Count.
 Section Trees.
 Variable G : sgraph.
 
+Lemma card_components_gt0 (x : G) : 0 < #|components [set: G]|.
+Proof. by apply/card_gt0P; exists (component_of x); exact: component_of_components. Qed.
+
 Lemma connected_card_components :
   connected [set: G] <-> #|components [set: G]| <= 1.
 Proof.
@@ -167,9 +152,8 @@ move=> [forest_G /connected_card_components c_le1].
 have := card_edge_forest forest_G.
 case: (posnP #|G|) => [-> /eqP|/card_gt0P [x _]].
   by rewrite addn_eq0 => /andP [/eqP->].
-have c_gt0 : 0 < #|components [set: G]|.
-  by apply/card_gt0P; exists (component_of x); exact: component_of_components.
-have -> : #|components [set: G]| = 1 by apply/eqP; rewrite eqn_leq c_le1 c_gt0.
+have -> : #|components [set: G]| = 1.
+  by apply/eqP; rewrite eqn_leq c_le1 (card_components_gt0 x).
 by rewrite addn1 => <-.
 Qed.
 
@@ -183,6 +167,17 @@ by rewrite -addn1 eqn_add2l => /eqP->.
 Qed.
 
 End Trees.
+
+(** A forest with at least one node has a node of degree at most 1. *)
+Lemma forest_leaf (T : forest) (t0 : T) : exists t : T, #|N(t)| <= 1.
+Proof.
+case: (pickP [pred t : T | #|N(t)| <= 1]) => [t tN|degT]; first by exists t.
+have : 2 * #|T| <= 2 * #|E(T)|.
+  rewrite -sum_deg mulnC -sum_nat_const; apply: leq_sum => t _.
+  by have := degT t; rewrite /= /deg ltnNge => ->.
+rewrite leq_mul2l /= -(card_edge_forest (@forest_is_forest T)).
+by rewrite -{2}[#|E(T)|]addn0 leq_add2l leqNgt (card_components_gt0 t0).
+Qed.
 
 Section SpanningTree.
 Variable G : sgraph.

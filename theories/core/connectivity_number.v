@@ -203,16 +203,7 @@ Implicit Types (x y : G) (F : {set {set G}}).
 Definition econnectivity := \big[minn/#|G|.-1]_(F : {set {set G}} |
   ~~ connectedb [set: del_edgeset F]) #|F|.
 
-(** The edges at [x] form an edge cut of size [deg x] *)
-Definition star x := [set [set x; y] | y in N(x)].
-
-Lemma card_star x : #|star x| = deg x.
-Proof.
-rewrite /star /deg card_in_imset // => y z; rewrite !inE => xy xz E.
-have /set2P [yx|//] : y \in [set x; z] by rewrite -E set22.
-by rewrite yx sg_irrefl in xy.
-Qed.
-
+(** The edges at [x] form an edge cut. *)
 Lemma star_cut x : 1 < #|G| -> ~ connected [set: del_edgeset (star x)].
 Proof.
 move=> G1 /connectedTE conn.
@@ -225,10 +216,7 @@ by case/andP: xw => xw; rewrite (@imset_f _ _ (fun y => [set x; y])) ?inE.
 Qed.
 
 Lemma econnectivity_le_card : econnectivity <= #|G|.-1.
-Proof.
-rewrite /econnectivity; elim/big_rec: _ => // F m _ le_m.
-by rewrite geq_min le_m orbT.
-Qed.
+Proof. exact: bigminn_le_id. Qed.
 
 Lemma econnectivity_cut F :
   ~ connected [set: del_edgeset F] -> econnectivity <= #|F|.
@@ -254,8 +242,7 @@ Proof.
 have [G1|leG1] := ltnP 1 #|G|.
   have [x ->] := eq_mindeg (ltnW G1).
   by rewrite -card_star; apply/econnectivity_cut/star_cut.
-apply: leq_trans (econnectivity_le_card) _.
-by rewrite -subn1 leq_subLR (leq_trans leG1) ?leq_addr.
+by apply: leq_trans econnectivity_le_card _; case: #|G| leG1 => [|[]].
 Qed.
 
 (** If deleting [F] disconnects [G] into [X] and [~: X], then either [G]
@@ -280,12 +267,8 @@ have lePF : #|P| <= #|F|.
   rewrite -(@card_in_imset _ _ (fun p : G * G => [set p.1; p.2])).
     apply/subset_leq_card/subsetP => _ /imsetP [[u v] + ->].
     by rewrite inE => /and3P [uX vX uv]; exact: crossF.
-  move=> [u v] [u' v']; rewrite !inE /=.
-  move=> /and3P [uX vX _] /and3P [u'X v'X _] E.
-  have /set2P [<-|uv'] : u \in [set u'; v'] by rewrite -E set21.
-    have /set2P [vu|<-//] : v \in [set u'; v'] by rewrite -E set22.
-    by move: vX; rewrite vu u'X.
-  by move: v'X; rewrite -uv' uX.
+  move=> [u v] [u' v']; rewrite !inE /= => /and3P [uX _ _] /and3P [_ v'X _].
+  by case/doubleton_eq_iff => [[-> ->] //|[uv' _]]; rewrite -uv' uX in v'X.
 have [allP|] :=
   boolP [forall p : G * G, (p.1 \in X) && (p.2 \notin X) ==> p.1 -- p.2].
   have /subset_leq_card : setX X (~: X) \subset P.
@@ -328,8 +311,7 @@ Theorem vconnectivity_le_econnectivity : κ(G) <= econnectivity.
 Proof.
 have [G1|leG1] := ltnP 1 #|G|.
   by have [F /vconnectivity_cut le_F <-] := econnectivity_witness G1.
-apply: leq_trans (vconnectivity_le_card G) _.
-by rewrite -subn1 leq_subLR (leq_trans leG1) ?leq_addr.
+by apply: leq_trans (vconnectivity_le_card G) _; case: #|G| leG1 => [|[]].
 Qed.
 
 End EConnectivity.
