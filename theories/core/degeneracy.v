@@ -97,6 +97,15 @@ apply/setIP/imsetP => [[xz zA]|[y xy ->]].
 by split; [move: xy; rewrite !inE induced_edge|exact: valP].
 Qed.
 
+(** A non-empty set [A] has a vertex with [δ(induced A)] neighbors in [A]. *)
+Lemma mindeg_induced A a : a \in A ->
+  exists2 x, x \in A & #|N(x) :&: A| = δ(induced A).
+Proof.
+move=> aA; have [|x ->] := @eq_mindeg (induced A).
+  by apply/card_gt0P; exists (Sub a aA).
+by exists (val x); [exact: valP|exact: card_opn_induced].
+Qed.
+
 (** Greedy coloring: [Δ(G).+1] colors suffice. *)
 Lemma chi_maxdeg : χ(G) <= Δ(G).+1.
 Proof.
@@ -175,11 +184,8 @@ End Treewidth.
 Lemma chi_treewidth (G : sgraph) : χ(G) <= (treewidth G).+1.
 Proof.
 rewrite -chiT; apply: degenerate_chi => A _ /set0Pn[a aA].
-have [T [B [decB wB]]] := treewidth_decomp (induced A).
-have [x ltx] := decomp_deg (Sub a aA : induced A) decB.
-exists (val x); first exact: valP.
-rewrite card_opn_induced -ltnS (leq_trans ltx) // (leq_trans wB) // ltnS.
-exact: treewidth_induced.
+have [x xA Ex] := mindeg_induced aA; exists x; rewrite // Ex.
+exact: leq_trans (mindeg_treewidth _) (treewidth_induced A).
 Qed.
 
 (** Graphs without [K_4] minor are 3-colorable. *)

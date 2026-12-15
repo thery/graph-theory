@@ -220,19 +220,16 @@ Theorem plane_degenerate (G : sgraph) (A : {set G}) :
   exists2 x, x \in A & #|N(x) :&: A| <= 5.
 Proof.
 move=> gG /set0Pn[a aA].
-pose isolated x := (x \in A) && (N(x) :&: A == set0).
-have [/existsP[x /andP[xA /eqP xN]]|isoN] := boolP [exists x, isolated x].
+have [/exists_inP[x xA /eqP xN]|/exists_inPn isoN] :=
+  boolP [exists x in A, N(x) :&: A == set0].
   by exists x; rewrite // xN cards0.
 have nisoA : no_isolated (induced A).
-  move=> x; have /set0Pn[y /setIP[xy yA]] : N(val x) :&: A != set0.
-    apply: contraNN isoN => xN; apply/existsP; exists (val x).
-    by rewrite /isolated xN (valP x).
+  move=> x; have /set0Pn[y /setIP[xy yA]] := isoN _ (valP x).
   by exists (Sub y yA); rewrite induced_edge /= -in_opn.
 have gA : inhabited (plane_embedding (induced A)).
   by case: gG => g; apply: subgraph_plane_embedding (induced_sub A) nisoA g.
-have /eq_mindeg[x dx] : 0 < #|induced A| by apply/card_gt0P; exists (Sub a aA).
-exists (val x); first exact: valP.
-by rewrite card_opn_induced -/(deg x) -dx; apply: plane_mindeg.
+have [x xA Ex] := mindeg_induced aA; exists x; rewrite // Ex.
+exact: plane_mindeg.
 Qed.
 
 (** Simple plane graphs are 6-colourable *)
