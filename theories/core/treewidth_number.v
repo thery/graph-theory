@@ -211,6 +211,8 @@ exists #|G|; apply/tw_leqP; case: (decomp_small (leqnSn #|G|)) => T [B decB].
 by exists T, B.
 Qed.
 
+(** The least [k] such that [tw_leqb G k]. No axiom is used, but it is not
+meant to be computed *)
 Definition treewidth (G : sgraph) := ex_minn (exists_tw_leqb G).
 
 Lemma treewidth_leqP (G : sgraph) k :
