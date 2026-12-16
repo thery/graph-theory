@@ -11,23 +11,8 @@ Set Bullet Behavior "Strict Subproofs".
 
 (** * Treewidth
 
-The library measures decompositions by their [width], the size of
-their largest bag (it does not subtract 1). The treewidth [treewidth G]
-of [G] is the least [k] such that [G] has a tree decomposition of width
-at most [k.+1].
-
-To obtain a decidable predicate, we show that it suffices to consider
-decompositions with at most [2 ^ #|G|] bags: whenever two nodes carry
-the same bag, one of them can be merged into a neighbor whose bag
-contains its own (or into any other node, if it is isolated) without
-increasing the width.
-
-We then restate the results of the library with [treewidth]: it is
-minor-monotone ([treewidth_minor]) and invariant under isomorphism
-([treewidth_diso]); a graph has treewidth at most 1 iff it is a forest
-iff it has no [K_3] minor ([treewidth_forest], [treewidth_K3_free]); it
-has treewidth at most 2 iff it has no [K_4] minor ([treewidth_K4_free]);
-and the complete graph ['K_n] has treewidth [n.-1] ([treewidth_Kn]). *)
+[treewidth G] is the least [k] such that [G] has a tree decomposition
+whose bags have at most [k.+1] vertices. *)
 
 (** ** Decompositions with few bags *)
 
@@ -45,9 +30,7 @@ have MT : minor T (smerge2 T x y).
 have /K3_free_forest := @forest_is_forest T; apply; exact: minor_trans M.
 Qed.
 
-(** Merging a node [y] into a neighbor or another node [x] (if [y] is
-isolated) whose bag contains that of [y] gives a decomposition with
-fewer nodes and no larger width. *)
+(** Merging [y] into [x], when the bag of [x] contains the bag of [y] *)
 Lemma smerge2_decomp (G : sgraph) (T : forest) (B : T -> {set G}) (x y : T) :
   sdecomp T G B -> x != y -> x -- y \/ N(y) = set0 -> B y \subset B x ->
   exists (T' : forest) (B' : T' -> {set G}),
@@ -70,8 +53,8 @@ split.
   by move=> t; rewrite !inE => /(subsetP (Bf t)).
 Qed.
 
-(** In a decomposition, a node sharing its non-empty bag with another
-node has a neighbor whose bag contains its bag. *)
+(** A node with the same non-empty bag as another node has a neighbor
+whose bag contains its bag *)
 Lemma decomp_eq_bag (G : sgraph) (T : forest) (B : T -> {set G}) (t1 t2 : T) :
   sdecomp T G B -> t1 != t2 -> B t1 = B t2 -> B t1 != set0 ->
   exists2 s, t1 -- s & B t1 \subset B s.
@@ -104,8 +87,7 @@ have [B0|Bn0] := eqVneq (B t1) set0; first by exists s; rewrite // B0 sub0set.
 exact: decomp_eq_bag decB t12 eqB Bn0.
 Qed.
 
-(** Every decomposition can be replaced by one with at most [2 ^ #|G|]
-bags and no larger width. *)
+(** At most [2 ^ #|G|] bags are needed *)
 Lemma decomp_bounded (G : sgraph) (T : forest) (B : T -> {set G}) :
   sdecomp T G B ->
   exists (T' : forest) (B' : T' -> {set G}),
@@ -120,7 +102,7 @@ case: (IH T' ltT B' decB') => T'' [B'' [decB'' wB'' leT]].
 by exists T'', B''; split => //; exact: leq_trans wB'.
 Qed.
 
-(** Decompositions can be transported along isomorphisms of forests. *)
+(** Decompositions move along isomorphisms of forests *)
 Lemma decomp_can (G : sgraph) (T1 T2 : forest) (B : T1 -> {set G})
   (f : T1 -> T2) (g : T2 -> T1) :
   cancel f g -> cancel g f -> {homo f : x y / x -- y} ->
@@ -184,9 +166,7 @@ apply: (iffP and3P) => [[/forallP c /forallP e /forallP n]|[c e n]]; split.
   by apply/implyP => xt1; apply/implyP; exact: n.
 Qed.
 
-(** [tw_leqb G k] holds iff [G] has a decomposition of width at most
-[k.+1] (see [tw_leqP]); by [decomp_bounded], it suffices to look for
-decompositions indexed by ['I_m] with [m <= 2 ^ #|G|]. *)
+(** [tw_leqb G k] tests if [G] has a decomposition of width at most [k.+1] *)
 Definition tw_leqb (G : sgraph) k :=
   [exists m : 'I_(2 ^ #|G|).+1, [exists E : {set 'I_m * 'I_m},
     [exists B : {ffun ord_sgraph E -> {set G}},

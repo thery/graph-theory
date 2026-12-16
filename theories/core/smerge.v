@@ -118,8 +118,7 @@ move: u v => [u uDy] [v vDy] /= uDx vDx.
 by rewrite [RHS]/edge_rel/= (negbTE uDx) (negbTE vDx).
 Qed.
 
-(** Homomorphisms map connections inside [A] to connections inside any
-[A'] containing the image of [A] *)
+(** Homomorphisms keep connections inside a set *)
 Lemma hom_s_connect (G1 G2 : sgraph) (h : G1 -> G2) (A : pred G1)
   (A' : pred G2) a b :
   hom_s h -> {in A, forall z, h z \in A'} ->
@@ -132,13 +131,13 @@ have [->|huv] := eqVneq (h u) (h v); first exact: connect0.
 by apply: connect1; rewrite /= !hA // hom_h.
 Qed.
 
-(** ** Projecting a graph onto [smerge2 G x y] *)
+(** ** Projection onto [smerge2 G x y] *)
 
 Section SMerge2Proj.
 Variables (G : sgraph) (x y : G) (xDy : x != y).
 Local Notation G' := (smerge2 G x y).
 
-(** [smerge2_proj] maps [y] to [x] and every other vertex to itself *)
+(** [smerge2_proj] sends [y] to [x] and keeps the other vertices *)
 Definition smerge2_proj (z : G) : G' := insubd (Sub x xDy : G') z.
 
 Lemma smerge2_projE z : val (smerge2_proj z) = if z == y then x else z.
@@ -187,8 +186,7 @@ case: (eqVneq (val u) x) => [ux|uDx]; case: (eqVneq (val v) x) => [vx|vDx] /=.
 - by move=> uv; exists (val u), (val v); rewrite !smerge2_projK.
 Qed.
 
-(** Connections inside [A] project to connections inside any [A']
-containing the projection of [A] *)
+(** The projection keeps connections inside a set *)
 Lemma smerge2_proj_connect (A : pred G) (A' : pred G') (u v : G') :
   {in A, forall z, smerge2_proj z \in A'} ->
   connect (restrict A sedge) (val u) (val v) -> connect (restrict A' sedge) u v.
