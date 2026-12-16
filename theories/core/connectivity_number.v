@@ -220,7 +220,7 @@ Proof. exact: bigminn_le_id. Qed.
 
 Lemma econnectivity_cut F :
   ~ connected [set: del_edgeset F] -> econnectivity <= #|F|.
-Proof. by move=> nF; apply: geq_bigminn; apply/connectedP. Qed.
+Proof. by move=> nF; apply: geq_bigminn_cond; apply/connectedP. Qed.
 
 Lemma econnectivity_witness : 1 < #|G| ->
   exists2 F : {set {set G}},
@@ -231,7 +231,7 @@ have Px : ~~ connectedb [set: del_edgeset (star x)].
   by apply/connectedP; exact: star_cut.
 have lex : #|star x| <= #|G|.-1.
   by rewrite card_star -ltnS prednK ?deg_lt_card // ltnW.
-have [F /connectedP nF E] := @eq_bigminn _
+have [F /connectedP nF E] := @eq_bigminn_cond _
   (fun F : {set {set G}} => ~~ connectedb [set: del_edgeset F])
   (fun F => #|F|) _ _ Px lex.
 by exists F; rewrite // /econnectivity E.

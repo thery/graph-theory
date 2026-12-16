@@ -48,7 +48,7 @@ by exists x; rewrite ?inE ?sg_irrefl.
 Qed.
 
 Lemma geq_mindeg x : mindeg <= deg x.
-Proof. exact: geq_bigminn. Qed.
+Proof. exact: geq_bigminn_cond. Qed.
 
 Lemma mindeg0 : #|G| = 0 -> mindeg = 0.
 Proof. by move=> G0; apply/eqP; rewrite -leqn0 -G0; exact: bigminn_le_id. Qed.
@@ -56,7 +56,7 @@ Proof. by move=> G0; apply/eqP; rewrite -leqn0 -G0; exact: bigminn_le_id. Qed.
 Lemma eq_mindeg : 0 < #|G| -> {x | mindeg = deg x}.
 Proof.
 move=> /card_gt0P/sigW [x0 _]; rewrite /mindeg.
-have [x _ ->] := eq_bigminn (isT : predT x0) (ltnW (deg_lt_card x0)).
+have [x _ ->] := eq_bigminn_cond (isT : predT x0) (ltnW (deg_lt_card x0)).
 by exists x.
 Qed.
 

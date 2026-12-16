@@ -259,7 +259,9 @@ move => ?. elim/big_ind2 : _ => // y1 y2 x1 x2 A B.
 by rewrite geq_max !leq_max A B orbT.
 Qed.
 
-Lemma geq_bigminn (I : finType) (P : pred I) (F : I -> nat) n i :
+(* [minn]/[leq] instance of [Order.TTheory.bigmin_le_cond] (order.v), reproved
+   here so that the library does not depend on mathcomp order. *)
+Lemma geq_bigminn_cond (I : finType) (P : pred I) (F : I -> nat) n i :
   P i -> \big[minn/n]_(j | P j) F j <= F i.
 Proof.
 move=> Pi; elim: (index_enum I) (mem_index_enum i) => //= j s IH.
@@ -267,11 +269,13 @@ rewrite big_cons inE => /predU1P[<-|/IH]; first by rewrite Pi geq_minl.
 by case: ifP => // _; apply: leq_trans; exact: geq_minr.
 Qed.
 
-Lemma eq_bigminn (I : finType) (P : pred I) (F : I -> nat) n i :
+(* [minn]/[leq] version of [Order.TTheory.eq_bigmin] (order.v), with a weaker
+   premise: only the witness [i] needs [F i <= n], not every [F j]. *)
+Lemma eq_bigminn_cond (I : finType) (P : pred I) (F : I -> nat) n i :
   P i -> F i <= n -> {j | j \in P & \big[minn/n]_(k | P k) F k = F j}.
 Proof.
 move=> Pi Fi_n; case: (arg_minnP F Pi) => j Pj min_j.
-exists j; rewrite ?unfold_in //; apply/eqP; rewrite eqn_leq geq_bigminn //=.
+exists j; rewrite ?unfold_in //; apply/eqP; rewrite eqn_leq geq_bigminn_cond //=.
 elim/big_ind: _ => [|m1 m2|k Pk]; last exact: min_j.
 - exact: leq_trans (min_j _ Pi) Fi_n.
 - by rewrite leq_min => -> ->.

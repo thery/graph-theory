@@ -34,7 +34,7 @@ Proof.
 case: p => p pth_p; case/pathp_shorten: (pth_p) => p' [pth_p' uniq_p' sub_p'].
 have Up : upath x y p' by rewrite /upath uniq_p'.
 pose q := Build_IPath (upath_irred Up).
-rewrite /dist (leq_trans (geq_bigminn _ _ (isT : predT q))) //=.
+rewrite /dist (leq_trans (geq_bigminn_cond _ _ (isT : predT q))) //=.
 by apply: uniq_leq_size sub_p'; case/andP: uniq_p'.
 Qed.
 
@@ -48,7 +48,7 @@ Lemma shortest_path x y :
   connect (--) x y -> exists2 p : Path x y, irred p & size (tail p) = dist x y.
 Proof.
 case/connect_irredP => p Ip; rewrite /dist.
-have [q _ ->] := eq_bigminn (F := fun q : IPath x y => size (tail q))
+have [q _ ->] := eq_bigminn_cond (F := fun q : IPath x y => size (tail q))
   (isT : predT (Build_IPath Ip)) (ltnW (irred_size_lt Ip)).
 by exists (ival q).
 Qed.
