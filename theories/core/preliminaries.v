@@ -281,6 +281,19 @@ elim/big_ind: _ => [|m1 m2|k Pk]; last exact: min_j.
 - by rewrite leq_min => -> ->.
 Qed.
 
+(* [nat] instance of [Order.TTheory.bigmin_le_id] (order.v). *)
+Lemma bigminn_le_id (I : finType) (P : pred I) (F : I -> nat) n :
+  \big[minn/n]_(i | P i) F i <= n.
+Proof. by elim/big_rec: _ => // i m _; rewrite geq_min orbC => ->. Qed.
+
+Lemma odd_card_odd (T : finType) (F : T -> nat) :
+  odd #|[set x | odd (F x)]| = odd (\sum_(x in T) F x).
+Proof.
+rewrite -sum1_card big_mkcond /=.
+elim/big_ind2: _ => // [m1 m2 n1 n2 E1 E2|x _]; first by rewrite !oddD E1 E2.
+by rewrite inE; case: ifP.
+Qed.
+
 Lemma set1_inj (T : finType) : injective (@set1 T).
 Proof. move => x y /setP /(_ y). by rewrite !inE eqxx => /eqP. Qed.
 

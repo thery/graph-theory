@@ -8,37 +8,19 @@ Unset Printing Implicit Defensive.
 
 Set Bullet Behavior "Strict Subproofs".
 
-(** * Degrees in Simple Graphs
-
-The degree of a vertex [x] is the size of its open neighborhood
-[N(x)]. We define the minimum degree [δ(G)] and the maximum degree
-[Δ(G)] of a simple graph. Both are [0] on the empty graph. The edges
-at [x] form the set [star x], of size [deg x]. *)
-
-(** Two facts on big operators: a minimum is bounded by its default
-value, and the parity of a sum is the parity of its number of odd
-summands. *)
-
-Lemma bigminn_le_id (I : finType) (P : pred I) (F : I -> nat) n :
-  \big[minn/n]_(i | P i) F i <= n.
-Proof. by elim/big_rec: _ => // i m _; rewrite geq_min orbC => ->. Qed.
-
-Lemma odd_card_odd (T : finType) (F : T -> nat) :
-  odd #|[set x | odd (F x)]| = odd (\sum_(x in T) F x).
-Proof.
-rewrite -sum1_card big_mkcond /=.
-elim/big_ind2: _ => // [m1 m2 n1 n2 E1 E2|x _]; first by rewrite !oddD E1 E2.
-by rewrite inE; case: ifP.
-Qed.
+(** * Degrees in Simple Graphs *)
 
 Section Degree.
 Variable G : sgraph.
 Implicit Types (x y : G).
 
+(** The degree of [x] *)
 Definition deg x := #|N(x)|.
 
+(** The minimum degree, [0] on the empty graph *)
 Definition mindeg := \big[minn/#|G|]_(x : G) deg x.
 
+(** The maximum degree, [0] on the empty graph *)
 Definition maxdeg := \max_(x : G) deg x.
 
 Lemma deg_lt_card x : deg x < #|G|.
@@ -101,5 +83,6 @@ Qed.
 
 End Degree.
 
+(** Notations for the minimum and maximum degrees *)
 Notation "δ( G )" := (mindeg G) (format "δ( G )").
 Notation "Δ( G )" := (maxdeg G) (format "Δ( G )").
